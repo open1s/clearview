@@ -5,21 +5,22 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 ## Current implementation
 
 - Five-page Flutter desktop UI: Dashboard, Break Guide, Blink Training, Statistics, and Settings.
-- Light Material 3 theme and responsive navigation.
-- Domain settings model with product-policy constraints (6–8 blink cues/minute; 5–30 minute break interval).
-- Lifecycle-safe countdown service for timed sessions.
+- Light Material 3 theme and responsive desktop/mobile-width navigation.
+- Immutable settings model with product-policy constraints (6–8 blink cues/minute; 5–30 minute break interval).
+- Standalone lifecycle-safe countdown service with unit tests; not yet wired into the screen flows.
 - `DesktopPlatform` contract separating UI/domain code from operating-system integration.
-- Unit/widget tests for settings defaults, settings updates, timer lifecycle, and the dashboard shell.
+- Unit/widget tests for settings defaults, updates, timer lifecycle, and dashboard rendering.
 
 ## Not implemented yet
 
-The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings are not persisted yet, and statistics currently use prototype data. Do not interpret the UI's status labels or sample charts as evidence that OS-level monitoring is active.
+The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings are in-memory only, statistics are prototype data, and the break/training screens are currently presentation flows rather than production timers. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
 
 ## Development
 
-Requires Flutter stable with Dart 3.4 or newer.
+Requires Flutter stable with Dart 3.4 or newer. The repository keeps the Flutter source compact; generate the native runner projects once after cloning:
 
 ```sh
+flutter create --platforms=windows,macos .
 flutter pub get
 flutter analyze
 flutter test
