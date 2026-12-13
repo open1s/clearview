@@ -143,12 +143,7 @@ class _Dashboard extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _Heading('今天的节奏', '了解屏幕使用情况，适时给眼睛一点空间。'),
     const SizedBox(height: 18),
-    const Wrap(spacing: 14, runSpacing: 14, children: [
-      _Metric('今日屏幕使用', '3小时 28分', Icons.monitor_outlined),
-      _Metric('已完成休息', '6 次', Icons.coffee_outlined),
-      _Metric('眨眼提示响应', '72%', Icons.remove_red_eye_outlined),
-      _Metric('最长连续使用', '42 分钟', Icons.timelapse_outlined),
-    ]),
+    _UsageSummary(eventStore: eventStore),
     const SizedBox(height: 20),
     const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('今日用眼趋势', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
@@ -167,6 +162,35 @@ class _Dashboard extends StatelessWidget {
       OutlinedButton.icon(onPressed: onTraining, icon: const Icon(Icons.visibility), label: const Text('眨眼练习')),
     ]),
   ]);
+}
+
+
+class _UsageSummary extends StatelessWidget {
+  const _UsageSummary({required this.eventStore});
+  final UsageEventStore? eventStore;
+
+  @override
+  Widget build(BuildContext context) {
+    if (eventStore == null) {
+      return const _Panel(child: Text('本地事件存储未连接。当前不展示模拟统计数据。', style: TextStyle(color: muted)));
+    }
+    return FutureBuilder<List<UsageEvent>>(
+      future: eventStore!.listSince(DateTime.now().subtract(const Duration(hours: 24))),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const _Panel(child: Text('读取本地统计失败。', style: TextStyle(color: muted)));
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        final events = snapshot.data!;
+        final breaks = events.where((e) => e.type == UsageEventType.breakCompleted).length;
+        final trainings = events.where((e) => e.type == UsageEventType.blinkTrainingCompleted).length;
+        final minutes = events.fold<int>(0, (sum, event) => sum + event.durationSeconds) ~/ 60;
+        return Wrap(spacing: 14, runSpacing: 14, children: [
+          _Metric('近 24 小时完成休息', '$breaks 次', Icons.coffee_outlined),
+          _Metric('近 24 小时训练', '$trainings 次', Icons.remove_red_eye_outlined),
+          _Metric('累计引导时长', '$minutes 分钟', Icons.timelapse_outlined),
+        ]);
+      },
+    );
+  }
 }
 
 class _Bar extends StatelessWidget {
