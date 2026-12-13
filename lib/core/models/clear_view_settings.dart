@@ -20,6 +20,43 @@ class ClearViewSettings {
   final bool pauseDuringFullscreen;
   final ReminderStyle reminderStyle;
 
+  factory ClearViewSettings.fromJson(Map<String, dynamic> json) {
+    final styleName = json['reminderStyle'];
+    final style = ReminderStyle.values.where((value) => value.name == styleName);
+    return ClearViewSettings(
+      blinkRatePerMinute: json['blinkRatePerMinute'] as int,
+      breakIntervalMinutes: json['breakIntervalMinutes'] as int,
+      blinkRemindersEnabled: json['blinkRemindersEnabled'] as bool,
+      gentleReminders: json['gentleReminders'] as bool,
+      launchAtLogin: json['launchAtLogin'] as bool,
+      pauseDuringFullscreen: json['pauseDuringFullscreen'] as bool,
+      reminderStyle: style.isEmpty ? ReminderStyle.gentle : style.first,
+    );
+  }
+
+  Map<String, Object> toJson() => {
+        'blinkRatePerMinute': blinkRatePerMinute,
+        'breakIntervalMinutes': breakIntervalMinutes,
+        'blinkRemindersEnabled': blinkRemindersEnabled,
+        'gentleReminders': gentleReminders,
+        'launchAtLogin': launchAtLogin,
+        'pauseDuringFullscreen': pauseDuringFullscreen,
+        'reminderStyle': reminderStyle.name,
+      };
+
+  List<String> validate() {
+    final errors = <String>[];
+    if (blinkRatePerMinute < 6 || blinkRatePerMinute > 8) {
+      errors.add('blinkRatePerMinute must be between 6 and 8.');
+    }
+    if (breakIntervalMinutes < 5 || breakIntervalMinutes > 30) {
+      errors.add('breakIntervalMinutes must be between 5 and 30.');
+    }
+    return errors;
+  }
+
+  bool get isValid => validate().isEmpty;
+
   ClearViewSettings copyWith({
     int? blinkRatePerMinute,
     int? breakIntervalMinutes,
