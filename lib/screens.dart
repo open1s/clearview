@@ -145,15 +145,7 @@ class _Dashboard extends StatelessWidget {
     const SizedBox(height: 18),
     _UsageSummary(eventStore: eventStore),
     const SizedBox(height: 20),
-    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('今日用眼趋势', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
-      SizedBox(height: 8),
-      Text('示意数据 · 接入系统活动监测后显示真实记录', style: TextStyle(fontSize: 11, color: muted)),
-      SizedBox(height: 20),
-      SizedBox(height: 110, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        _Bar(42), _Bar(64), _Bar(52), _Bar(90), _Bar(68), _Bar(104), _Bar(76), _Bar(94), _Bar(58), _Bar(80),
-      ])),
-    ])),
+    _WeeklyUsage(eventStore: eventStore),
     const SizedBox(height: 20),
     const Text('快速开始', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
     const SizedBox(height: 12),
@@ -193,16 +185,51 @@ class _UsageSummary extends StatelessWidget {
   }
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar(this.height);
-  final double height;
+class _WeeklyUsage extends StatelessWidget {
+  const _WeeklyUsage({required this.eventStore});
+  final UsageEventStore? eventStore;
+
   @override
-  Widget build(BuildContext context) => Expanded(child: Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 5),
-    child: Align(alignment: Alignment.bottomCenter, child: Container(
-      height: height, decoration: BoxDecoration(color: const Color(0xFFB8D2FA), borderRadius: BorderRadius.circular(5)),
-    )),
-  ));
+  Widget build(BuildContext context) {
+    if (eventStore == null) {
+      return const _Panel(child: Text('本地事件趋势尚不可用。', style: TextStyle(color: muted)));
+    }
+    return FutureBuilder<List<UsageEvent>>(
+      future: eventStore!.listSince(DateTime.now().subtract(const Duration(days: 7))),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        final events = snapshot.data!;
+        final counts = List.generate(7, (index) {
+          final date = DateTime.now().subtract(Duration(days: 6 - index));
+          return events.where((event) =>
+            event.completedAt.year == date.year &&
+            event.completedAt.month == date.month &&
+            event.completedAt.day == date.day).length;
+        });
+        final maxCount = counts.fold<int>(1, (maxValue, count) => count > maxValue ? count : maxValue);
+        return _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('最近 7 天完成趋势', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+          const SizedBox(height: 8),
+          const Text('只统计 ClearView 中实际完成的休息与训练，不代表系统屏幕使用时长。', style: TextStyle(fontSize: 11, color: muted)),
+          const SizedBox(height: 20),
+          SizedBox(height: 96, child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [for (final count in counts) Expanded(child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Text('$count', style: const TextStyle(fontSize: 10, color: muted)),
+                const SizedBox(height: 4),
+                Container(
+                  height: count == 0 ? 3 : 72 * count / maxCount,
+                  decoration: BoxDecoration(color: blue.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(4)),
+                ),
+              ]),
+            ))],
+          )),
+        ]));
+      },
+    );
+  }
 }
 
 class _StatisticsPage extends StatelessWidget {
