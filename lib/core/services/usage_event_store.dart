@@ -46,6 +46,31 @@ class SqliteUsageEventStore implements UsageEventStore {
     return SqliteUsageEventStore._(database);
   }
 
+  static Future<SqliteUsageEventStore> openInMemoryForTesting() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final database = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE usage_events (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              type TEXT NOT NULL,
+              completed_at INTEGER NOT NULL,
+              duration_seconds INTEGER NOT NULL CHECK(duration_seconds > 0)
+            )
+          ''');
+          await db.execute(
+            'CREATE INDEX usage_events_completed_at_idx ON usage_events(completed_at)',
+          );
+        },
+      ),
+    );
+    return SqliteUsageEventStore._(database);
+  }
+
   @override
   Future<void> record(UsageEventType type, Duration duration) async {
     if (duration <= Duration.zero) {
