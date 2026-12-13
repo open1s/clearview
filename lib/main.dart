@@ -9,6 +9,7 @@ Future<void> main() async {
   UsageEventStore? eventStore;
   try {
     eventStore = await SqliteUsageEventStore.open();
+    await eventStore.pruneBefore(DateTime.now().subtract(const Duration(days: 90)));
   } catch (_) {
     // Keep the UI available in read-only mode if local database setup fails.
   }
