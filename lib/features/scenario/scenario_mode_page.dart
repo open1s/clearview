@@ -1,3 +1,4 @@
+import 'dart:ui' show FontFeature;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
