@@ -9,6 +9,7 @@ class ClearViewSettings {
     this.launchAtLogin = false,
     this.pauseDuringFullscreen = true,
     this.breakOverlayEnabled = false,
+    this.closeToTray = true,
     this.reminderStyle = ReminderStyle.gentle,
   })  : assert(blinkRatePerMinute >= 6 && blinkRatePerMinute <= 8),
         assert(breakIntervalMinutes >= 5 && breakIntervalMinutes <= 30);
@@ -23,6 +24,11 @@ class ClearViewSettings {
   /// Opt-in fullscreen break overlay on the primary display. Default off so
   /// upgrades never change window behavior without explicit user intent.
   final bool breakOverlayEnabled;
+
+  /// Close hides to tray instead of quitting. Default true preserves the
+  /// pre-preference behavior; persisted false means the window close button
+  /// really quits.
+  final bool closeToTray;
   final ReminderStyle reminderStyle;
 
   factory ClearViewSettings.fromJson(Map<String, dynamic> json) {
@@ -36,6 +42,7 @@ class ClearViewSettings {
       launchAtLogin: json['launchAtLogin'] as bool,
       pauseDuringFullscreen: json['pauseDuringFullscreen'] as bool,
       breakOverlayEnabled: json['breakOverlayEnabled'] as bool? ?? false,
+      closeToTray: json['closeToTray'] as bool? ?? true,
       reminderStyle: style.isEmpty ? ReminderStyle.gentle : style.first,
     );
   }
@@ -48,6 +55,7 @@ class ClearViewSettings {
         'launchAtLogin': launchAtLogin,
         'pauseDuringFullscreen': pauseDuringFullscreen,
         'breakOverlayEnabled': breakOverlayEnabled,
+        'closeToTray': closeToTray,
         'reminderStyle': reminderStyle.name,
       };
 
@@ -72,6 +80,7 @@ class ClearViewSettings {
     bool? launchAtLogin,
     bool? pauseDuringFullscreen,
     bool? breakOverlayEnabled,
+    bool? closeToTray,
     ReminderStyle? reminderStyle,
   }) =>
       ClearViewSettings(
@@ -82,6 +91,7 @@ class ClearViewSettings {
         launchAtLogin: launchAtLogin ?? this.launchAtLogin,
         pauseDuringFullscreen: pauseDuringFullscreen ?? this.pauseDuringFullscreen,
         breakOverlayEnabled: breakOverlayEnabled ?? this.breakOverlayEnabled,
+        closeToTray: closeToTray ?? this.closeToTray,
         reminderStyle: reminderStyle ?? this.reminderStyle,
       );
 }

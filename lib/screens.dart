@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/platform/desktop_platform.dart';
+import 'core/platform/desktop_runtime.dart';
 import 'core/services/break_overlay_controller.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_scheduler.dart';
@@ -109,7 +110,10 @@ class _ClearViewShellState extends State<ClearViewShell> {
     setState(() => settingsLoading = true);
     try {
       final loaded = await repository.load();
-      if (mounted) setState(() { settings = loaded; settingsLoading = false; });
+      if (mounted) {
+        setState(() { settings = loaded; settingsLoading = false; });
+        DesktopRuntime.instance.closeToTray = loaded.closeToTray;
+      }
     } catch (_) {
       if (mounted) setState(() { settingsLoading = false; settingsError = '设置读取失败，当前使用默认值。'; });
     }
@@ -153,6 +157,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
     final launchChanged = value.launchAtLogin != settings.launchAtLogin;
     setState(() { settings = value; settingsError = null; });
     _reminderScheduler?.updateSettings(value);
+    DesktopRuntime.instance.closeToTray = value.closeToTray;
     if (launchChanged) unawaited(_setLaunchAtLogin(value.launchAtLogin));
     final repository = widget.settingsRepository;
     if (repository != null) {
@@ -447,6 +452,7 @@ class _SettingsPage extends StatelessWidget {
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('全屏时暂停提醒'), value: settings.pauseDuringFullscreen, onChanged: (v) => onChanged(settings.copyWith(pauseDuringFullscreen: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('休息时全屏覆盖'), subtitle: const Text('休息进行中将主窗口切换为全屏，可随时跳过。'), value: settings.breakOverlayEnabled, onChanged: (v) => onChanged(settings.copyWith(breakOverlayEnabled: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('登录时启动'), value: settings.launchAtLogin, onChanged: (v) => onChanged(settings.copyWith(launchAtLogin: v))),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('关闭窗口时最小化到托盘'), subtitle: const Text('关闭后可从系统托盘重新打开或退出。'), value: settings.closeToTray, onChanged: (v) => onChanged(settings.copyWith(closeToTray: v))),
       const Divider(),
       const Text('提醒方式', style: TextStyle(fontWeight: FontWeight.bold, color: ink)),
       RadioGroup<ReminderStyle>(
@@ -471,7 +477,7 @@ class _SettingsPage extends StatelessWidget {
       ]),
     ])),
     const SizedBox(height: 10),
-    const Text('设置保存在本地偏好存储中。登录启动、系统托盘和全屏检测仍需接入原生实现。', style: TextStyle(fontSize: 11, color: muted)),
+    const Text('设置保存在本地偏好存储中。系统通知、登录启动和托盘行为已接入系统；全屏与离开检测暂不可用，相关选项暂不生效。', style: TextStyle(fontSize: 11, color: muted)),
   ]);
 }
 

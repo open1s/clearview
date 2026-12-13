@@ -24,6 +24,7 @@ void main() {
     expect(settings.pauseDuringFullscreen, isFalse);
     expect(settings.reminderStyle, ReminderStyle.standard);
     expect(settings.breakOverlayEnabled, isFalse);
+    expect(settings.closeToTray, isTrue);
   });
 
   test('breakOverlayEnabled round-trips through toJson/fromJson', () {
@@ -32,5 +33,16 @@ void main() {
 
     expect(restored.breakOverlayEnabled, isTrue);
     expect(restored.isValid, isTrue);
+  });
+
+  test('closeToTray round-trips and defaults to true for legacy data', () {
+    const settings = ClearViewSettings(closeToTray: false);
+    final restored = ClearViewSettings.fromJson(settings.toJson());
+
+    expect(restored.closeToTray, isFalse);
+
+    final legacy = Map<String, dynamic>.from(settings.toJson())
+      ..remove('closeToTray');
+    expect(ClearViewSettings.fromJson(legacy).closeToTray, isTrue);
   });
 }

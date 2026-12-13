@@ -13,6 +13,10 @@ class DesktopRuntime {
   bool _initialized = false;
   bool _allowClose = false;
 
+  /// When true (the default), a window close request hides to tray; when
+  /// false, the close request proceeds and the app quits.
+  bool closeToTray = true;
+
   Future<void> initialize() async {
     if (_initialized) return;
     final window = WindowManager.instance.getCurrent();
@@ -55,7 +59,7 @@ class DesktopRuntime {
     });
 
     window.addListener((event) {
-      if (event is WindowCloseRequestedEvent && !_allowClose) {
+      if (event is WindowCloseRequestedEvent && !_allowClose && closeToTray) {
         event.request.cancel();
         window.hide();
       }
