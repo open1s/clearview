@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(const ClearViewApp());
     expect(find.textContaining('ClearView'), findsOneWidget);
     expect(find.text('本地事件存储未连接。当前不展示模拟统计数据。'), findsOneWidget);
-    expect(find.text('最近 7 天完成趋势'), findsOneWidget);
+    expect(find.text('本地事件趋势尚不可用。'), findsOneWidget);
   });
   testWidgets('break session can start, pause, resume and reset', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
