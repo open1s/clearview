@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'screens.dart';
+import 'core/services/settings_repository.dart';
+import 'core/services/usage_event_store.dart';
 
 class ClearViewApp extends StatelessWidget {
-  const ClearViewApp({super.key});
+  const ClearViewApp({super.key, this.settingsRepository, this.usageEventStore});
+
+  final SettingsRepository? settingsRepository;
+  final UsageEventStore? usageEventStore;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -25,6 +30,9 @@ class ClearViewApp extends StatelessWidget {
             ),
           ),
         ),
-        home: const ClearViewShell(),
+        home: ClearViewShell(
+          settingsRepository: settingsRepository,
+          usageEventStore: usageEventStore,
+        ),
       );
 }
