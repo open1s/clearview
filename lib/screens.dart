@@ -349,20 +349,28 @@ class _SettingsPage extends StatelessWidget {
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('眨眼提示', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('启用眨眼提示'), value: settings.blinkRemindersEnabled, onChanged: (v) => onChanged(settings.copyWith(blinkRemindersEnabled: v))),
-      Text('每分钟提示次数：' + settings.blinkRatePerMinute.toString()),
+      Text('每分钟提示次数：${settings.blinkRatePerMinute}'),
       Slider(value: settings.blinkRatePerMinute.toDouble(), min: 6, max: 8, divisions: 2, onChanged: (v) => onChanged(settings.copyWith(blinkRatePerMinute: v.round()))),
       const Divider(),
       const Text('休息提醒', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
-      Text('连续使用间隔：' + settings.breakIntervalMinutes.toString() + ' 分钟'),
+      Text('连续使用间隔：${settings.breakIntervalMinutes} 分钟'),
       Slider(value: settings.breakIntervalMinutes.toDouble(), min: 5, max: 30, divisions: 25, onChanged: (v) => onChanged(settings.copyWith(breakIntervalMinutes: v.round()))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('柔和提醒'), value: settings.gentleReminders, onChanged: (v) => onChanged(settings.copyWith(gentleReminders: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('全屏时暂停提醒'), value: settings.pauseDuringFullscreen, onChanged: (v) => onChanged(settings.copyWith(pauseDuringFullscreen: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('登录时启动'), value: settings.launchAtLogin, onChanged: (v) => onChanged(settings.copyWith(launchAtLogin: v))),
       const Divider(),
       const Text('提醒方式', style: TextStyle(fontWeight: FontWeight.bold, color: ink)),
-      RadioListTile<ReminderStyle>(value: ReminderStyle.gentle, groupValue: settings.reminderStyle, title: const Text('柔和提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
-      RadioListTile<ReminderStyle>(value: ReminderStyle.standard, groupValue: settings.reminderStyle, title: const Text('标准提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
-      RadioListTile<ReminderStyle>(value: ReminderStyle.silent, groupValue: settings.reminderStyle, title: const Text('仅记录，不提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
+      RadioGroup<ReminderStyle>(
+        groupValue: settings.reminderStyle,
+        onChanged: (value) {
+          if (value != null) onChanged(settings.copyWith(reminderStyle: value));
+        },
+        child: const Column(children: [
+          RadioListTile<ReminderStyle>(value: ReminderStyle.gentle, title: Text('柔和提示')),
+          RadioListTile<ReminderStyle>(value: ReminderStyle.standard, title: Text('标准提示')),
+          RadioListTile<ReminderStyle>(value: ReminderStyle.silent, title: Text('仅记录，不提示')),
+        ]),
+      ),
     ])),
     const SizedBox(height: 18),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
