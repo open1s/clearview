@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/services/session_timer.dart';
 import 'core/models/usage_event.dart';
+import 'core/services/reminder_scheduler.dart';
 import 'core/services/settings_repository.dart';
 import 'core/services/usage_event_store.dart';
 import 'core/services/usage_export_service.dart';
@@ -30,11 +31,39 @@ class _ClearViewShellState extends State<ClearViewShell> {
   ClearViewSettings settings = const ClearViewSettings();
   bool settingsLoading = false;
   String? settingsError;
+  ReminderScheduler? _reminderScheduler;
 
   @override
   void initState() {
     super.initState();
+    _reminderScheduler = ReminderScheduler(onReminder: _handleReminder)
+      ..updateSettings(settings);
     _loadSettings();
+  }
+
+  @override
+  void dispose() {
+    _reminderScheduler?.dispose();
+    super.dispose();
+  }
+
+  void _handleReminder(ReminderKind kind) {
+    if (!mounted || settings.reminderStyle == ReminderStyle.silent) return;
+    final message = kind == ReminderKind.blinkCue
+        ? '轻柔眨眼几次，保持眼睛湿润。'
+        : '已连续使用一段时间，安排一次 20 秒休息吧。';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message),
+      duration: const Duration(seconds: 6),
+      action: SnackBarAction(
+        label: '稍后提醒',
+        onPressed: () => _reminderScheduler?.defer(const Duration(minutes: 5)),
+      ),
+    ));
+  }
+
+  void _onSessionActiveChanged(bool active) {
+    _reminderScheduler?.setSessionActive(active);
   }
 
   Future<void> _loadSettings() async {
@@ -85,6 +114,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
 
   void _updateSettings(ClearViewSettings value) {
     setState(() { settings = value; settingsError = null; });
+    _reminderScheduler?.updateSettings(value);
     final repository = widget.settingsRepository;
     if (repository != null) {
       unawaited(repository.save(value).catchError((Object error) {
@@ -108,8 +138,8 @@ class _ClearViewShellState extends State<ClearViewShell> {
       body: SafeArea(child: Row(children: [
         if (!compact) Container(
           width: 220, padding: const EdgeInsets.all(18),
-          decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: line))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          decoration: const BoxDecoration(border: Border(right: BorderSide(color: line))),
+          child: Material(color: Colors.white, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('◉  ClearView', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ink)),
             const SizedBox(height: 28),
             for (final item in items)
@@ -120,7 +150,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
               ),
             const Spacer(),
             const Text('Desktop · v0.2.0', style: TextStyle(color: muted, fontSize: 11)),
-          ]),
+          ])),
         ),
         Expanded(child: Column(children: [
           Container(
@@ -167,8 +197,8 @@ class _ClearViewShellState extends State<ClearViewShell> {
       onTraining: () => setState(() => page = AppPage.training),
       onScenario: () => setState(() => page = AppPage.scenarios),
     ),
-    AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore),
-    AppPage.training => _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true, eventStore: widget.usageEventStore),
+    AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore, onSessionActiveChanged: _onSessionActiveChanged),
+    AppPage.training => _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true, eventStore: widget.usageEventStore, onSessionActiveChanged: _onSessionActiveChanged),
     AppPage.statistics => _StatisticsPage(eventStore: widget.usageEventStore),
     AppPage.settings => _SettingsPage(settings: settings, onChanged: _updateSettings, loading: settingsLoading, onExport: _exportData, onClearData: _clearData, hasEventStore: widget.usageEventStore != null),
     AppPage.scenarios => const ScenarioModePage(),
@@ -280,21 +310,27 @@ class _StatisticsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const unavailable = _Panel(child: Text('本地事件存储未连接，统计数据不可用。', style: TextStyle(color: muted)));
-    if (eventStore == null) return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [_Heading('用眼统计', '仅展示实际记录的 ClearView 引导事件，不推测整个系统的屏幕使用时间。'), SizedBox(height: 18), unavailable],
-    );
+    if (eventStore == null) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [_Heading('用眼统计', '仅展示实际记录的 ClearView 引导事件，不推测整个系统的屏幕使用时间。'), SizedBox(height: 18), unavailable],
+      );
+    }
     return FutureBuilder<List<UsageEvent>>(
       future: eventStore!.listSince(DateTime.now().subtract(const Duration(days: 7))),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_Heading('用眼统计', '最近 7 天'), SizedBox(height: 18), _Panel(child: Text('读取统计记录失败。', style: TextStyle(color: muted)))],
-        );
-        if (!snapshot.hasData) return const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [_Heading('用眼统计', '最近 7 天'), SizedBox(height: 18), LinearProgressIndicator()],
-        );
+        if (snapshot.hasError) {
+          return const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [_Heading('用眼统计', '最近 7 天'), SizedBox(height: 18), _Panel(child: Text('读取统计记录失败。', style: TextStyle(color: muted)))],
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [_Heading('用眼统计', '最近 7 天'), SizedBox(height: 18), LinearProgressIndicator()],
+          );
+        }
         final events = snapshot.data!;
         final breaks = events.where((e) => e.type == UsageEventType.breakCompleted).length;
         final trainings = events.where((e) => e.type == UsageEventType.blinkTrainingCompleted).length;
@@ -310,8 +346,8 @@ class _StatisticsPage extends StatelessWidget {
           const _Heading('用眼统计', '最近 7 天的本地完成记录；不包含未监测的系统屏幕活动。'),
           const SizedBox(height: 18),
           Wrap(spacing: 14, runSpacing: 14, children: [
-            _Metric('完成休息', '${breaks} 次', Icons.coffee_outlined),
-            _Metric('完成训练', '${trainings} 次', Icons.visibility_outlined),
+            _Metric('完成休息', '$breaks 次', Icons.coffee_outlined),
+            _Metric('完成训练', '$trainings 次', Icons.visibility_outlined),
             _Metric('完成引导', '${events.length} 次', Icons.check_circle_outline),
           ]),
           const SizedBox(height: 18),
@@ -362,20 +398,26 @@ class _SettingsPage extends StatelessWidget {
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('眨眼提示', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('启用眨眼提示'), value: settings.blinkRemindersEnabled, onChanged: (v) => onChanged(settings.copyWith(blinkRemindersEnabled: v))),
-      Text('每分钟提示次数：' + settings.blinkRatePerMinute.toString()),
+      Text('每分钟提示次数：${settings.blinkRatePerMinute}'),
       Slider(value: settings.blinkRatePerMinute.toDouble(), min: 6, max: 8, divisions: 2, onChanged: (v) => onChanged(settings.copyWith(blinkRatePerMinute: v.round()))),
       const Divider(),
       const Text('休息提醒', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
-      Text('连续使用间隔：' + settings.breakIntervalMinutes.toString() + ' 分钟'),
+      Text('连续使用间隔：${settings.breakIntervalMinutes} 分钟'),
       Slider(value: settings.breakIntervalMinutes.toDouble(), min: 5, max: 30, divisions: 25, onChanged: (v) => onChanged(settings.copyWith(breakIntervalMinutes: v.round()))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('柔和提醒'), value: settings.gentleReminders, onChanged: (v) => onChanged(settings.copyWith(gentleReminders: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('全屏时暂停提醒'), value: settings.pauseDuringFullscreen, onChanged: (v) => onChanged(settings.copyWith(pauseDuringFullscreen: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('登录时启动'), value: settings.launchAtLogin, onChanged: (v) => onChanged(settings.copyWith(launchAtLogin: v))),
       const Divider(),
       const Text('提醒方式', style: TextStyle(fontWeight: FontWeight.bold, color: ink)),
-      RadioListTile<ReminderStyle>(value: ReminderStyle.gentle, groupValue: settings.reminderStyle, title: const Text('柔和提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
-      RadioListTile<ReminderStyle>(value: ReminderStyle.standard, groupValue: settings.reminderStyle, title: const Text('标准提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
-      RadioListTile<ReminderStyle>(value: ReminderStyle.silent, groupValue: settings.reminderStyle, title: const Text('仅记录，不提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
+      RadioGroup<ReminderStyle>(
+        groupValue: settings.reminderStyle,
+        onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v)),
+        child: const Column(children: [
+          RadioListTile<ReminderStyle>(value: ReminderStyle.gentle, title: Text('柔和提示')),
+          RadioListTile<ReminderStyle>(value: ReminderStyle.standard, title: Text('标准提示')),
+          RadioListTile<ReminderStyle>(value: ReminderStyle.silent, title: Text('仅记录，不提示')),
+        ]),
+      ),
     ])),
     const SizedBox(height: 18),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -394,10 +436,11 @@ class _SettingsPage extends StatelessWidget {
 }
 
 class _InfoPage extends StatefulWidget {
-  const _InfoPage({required this.title, required this.description, required this.isTraining, this.eventStore});
+  const _InfoPage({required this.title, required this.description, required this.isTraining, this.eventStore, this.onSessionActiveChanged});
   final String title, description;
   final bool isTraining;
   final UsageEventStore? eventStore;
+  final ValueChanged<bool>? onSessionActiveChanged;
 
   @override
   State<_InfoPage> createState() => _InfoPageState();
@@ -423,6 +466,7 @@ class _InfoPageState extends State<_InfoPage> {
       },
       onComplete: () {
         if (mounted) setState(() => _completed = true);
+        widget.onSessionActiveChanged?.call(false);
         final store = widget.eventStore;
         if (store != null) {
           final type = _isTraining ? UsageEventType.blinkTrainingCompleted : UsageEventType.breakCompleted;
@@ -434,6 +478,7 @@ class _InfoPageState extends State<_InfoPage> {
 
   @override
   void dispose() {
+    widget.onSessionActiveChanged?.call(false);
     _timer.dispose();
     super.dispose();
   }
@@ -466,15 +511,18 @@ class _InfoPageState extends State<_InfoPage> {
       setState(() => _hasStarted = true);
       _timer.start(_duration);
     }
+    widget.onSessionActiveChanged?.call(true);
   }
 
   void _pause() {
     _timer.pause();
+    widget.onSessionActiveChanged?.call(false);
     setState(() {});
   }
 
   void _reset() {
     _timer.reset();
+    widget.onSessionActiveChanged?.call(false);
     setState(() {
       _remaining = _duration;
       _hasStarted = false;
@@ -528,10 +576,13 @@ class _Panel extends StatelessWidget {
   const _Panel({required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity, padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
-    child: child,
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: line)),
+      child: Padding(padding: const EdgeInsets.all(20), child: child),
+    ),
   );
 }
 

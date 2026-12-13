@@ -10,7 +10,6 @@ class DesktopRuntime {
       'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAgUlEQVR42u2XwQ0AIQgEKeqKszBbujr0baJynMLuAxK+zuhDWBFjPeWtuxaP0qBuMouDm9J3RH6AtyIn8HbYNonLcJuEE/ybhDNclwiADxKI269fIRA+fwWoAAA+SqRACqQAXCB/QophBB/HFAsJfCWjWEop1nKKYEIRzSjCaUQ878SW574lKFPbAAAAAElFTkSuQmCC';
 
   TrayIcon? _trayIcon;
-  Menu? _menu;
   bool _initialized = false;
   bool _allowClose = false;
 
@@ -64,7 +63,6 @@ class DesktopRuntime {
 
     tray.setVisible(true);
     _trayIcon = tray;
-    _menu = menu;
     _initialized = true;
   }
 
@@ -75,7 +73,6 @@ class DesktopRuntime {
   Future<void> dispose() async {
     _trayIcon?.dispose();
     _trayIcon = null;
-    _menu = null;
     _initialized = false;
   }
 }

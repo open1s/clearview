@@ -11,13 +11,14 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 - Break and blink-training flows use the shared lifecycle-safe countdown service, with start/pause/resume/reset controls and completion state.
 - SQLite-backed local completion event log for finished break and blink-training sessions, with weekly aggregates, CSV export, explicit record deletion, and 90-day retention.
 - Native Windows/macOS system tray integration with close-to-tray behavior and reopen/quit actions.
+- Deterministic reminder scheduling: blink cues and break reminders fire from user preferences and application state, are suppressed during active sessions and (when configured) fullscreen use, support deferral ("稍后提醒"), and never double-fire after schedule recalculation. Reminders currently surface as in-app, non-focus-stealing banners.
 - Automated GitHub Actions validation matrix for Windows and macOS: dependency resolution, analysis, tests, native release builds, and downloadable build artifacts.
 - `DesktopPlatform` contract separating UI/domain code from operating-system integration.
 - Unit/widget tests for settings defaults, timer lifecycle, break controls/completion, all three training phases, and dashboard rendering.
 
 ## Not implemented yet
 
-The app now persists settings and ClearView completion events locally, supports CSV export and explicit record deletion, and prunes events older than 90 days on startup. It also provides a native system tray with close-to-tray behavior. OS notifications, launch-at-login registration, fullscreen detection of other foreground apps, active-screen-use monitoring, and independent multi-display break overlays remain incomplete. Statistics report only recorded ClearView break/training events; they do not measure whole-system screen time, other-app usage, or blink-response rates.
+The app now persists settings and ClearView completion events locally, supports CSV export and explicit record deletion, and prunes events older than 90 days on startup. It also provides a native system tray with close-to-tray behavior and schedules blink cues and break reminders with deferral. Native OS notification delivery and permission handling, launch-at-login registration, fullscreen detection of other foreground apps, active-screen-use monitoring, and independent multi-display break overlays remain incomplete. Statistics report only recorded ClearView break/training events; they do not measure whole-system screen time, other-app usage, or blink-response rates.
 
 ## Development
 

@@ -234,7 +234,7 @@ Work must follow this order. Each phase is independently planned, implemented, t
 | Priority | Scope | Exit criteria | Status |
 |---|---|---|---|
 | P0 | Restore Windows/macOS CI baseline | Both matrix jobs complete dependency resolution, analysis, tests, native release build, and artifact upload successfully. | **Blocked / not accepted** |
-| P1 | Reminder scheduling and OS notifications | Reliable schedule, permission handling, deferral, sleep/resume behavior, and cross-platform tests. | Not started |
+| P1 | Reminder scheduling and OS notifications | Reliable schedule, permission handling, deferral, sleep/resume behavior, and cross-platform tests. | In progress: deterministic reminder scheduling (blink cues, break reminders, session/fullscreen suppression, deferral, duplicate prevention) is implemented with unit tests and in-app delivery; native OS notification delivery, permission handling, and platform verification remain. |
 | P2 | Fullscreen and OS idle/activity detection | Accurate platform signals, explicit fallback behavior, privacy review, and tests. | Not started |
 | P3 | Launch at login and tray settings | Persisted preferences, OS registration lifecycle, and Windows/macOS verification. | Partially implemented: tray integration exists; login-at-startup and complete preference flow remain. |
 | P4 | Multi-display rest overlays | Independent overlays, topology-change handling, cleanup, and cross-platform verification. | Not started |
@@ -246,7 +246,11 @@ The CI workflow is configured for `macos-latest` and `windows-latest`, using Flu
 
 The main push run `49065551947` (run number 103, head `dea9df28b997c66fdbe0c13a486f40ff9831c12a`) failed on both jobs before any steps ran. The recorded jobs had `runner_id=0`, empty runner names, and empty step arrays; downloadable job logs were unavailable. This is evidence of a runner/job initialization failure, but does not establish its underlying cause.
 
-Do not change application code to address this failure without a concrete workflow-level error. Resolve the GitHub Actions runner/permission/usage issue, then rerun the same main commit. P0 is complete only when both Windows and macOS jobs reach and pass all configured steps, including native release builds and artifact uploads.
+Run `49069096210` (main push of PR #9, 2026-12-13) established the concrete cause: both jobs were never started, with the annotation "The job was not started because recent account payments have failed or your spending limit needs to be increased." The blocker is GitHub Actions billing/spending limit configuration in the repository owner's account settings, not the workflow, the runner image, or application code. Resolve the billing issue, then rerun the same main commit.
+
+Separately, the local pinned-SDK baseline (Flutter 3.50.3) had one failing widget test and 22 analyzer issues that would have failed CI's analyze/test steps once runners start; these were fixed on 2026-12-13 (migration to `package:material_ui`, `RadioGroup` adoption, `Material` ancestry for tiles inside decorated containers, stale dashboard test expectations). `flutter analyze` and `flutter test` now pass locally on the pinned SDK.
+
+Do not change application code to address the billing failure. Resolve the GitHub Actions billing/spending-limit issue, then rerun the same main commit. P0 is complete only when both Windows and macOS jobs reach and pass all configured steps, including native release builds and artifact uploads.
 
 ## 9. User-story sizing and delivery rules
 

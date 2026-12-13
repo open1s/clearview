@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 
-import '../models/usage_event.dart';
 import 'usage_event_store.dart';
 
 class UsageExportService {

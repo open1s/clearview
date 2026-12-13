@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'screens.dart';
 import 'core/services/settings_repository.dart';
 import 'core/services/usage_event_store.dart';

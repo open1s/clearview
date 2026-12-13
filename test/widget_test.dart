@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clearview/app.dart';
 
@@ -10,8 +10,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ClearViewApp());
     expect(find.textContaining('ClearView'), findsOneWidget);
-    expect(find.text('今日屏幕使用'), findsOneWidget);
-    expect(find.text('今日用眼趋势'), findsOneWidget);
+    expect(find.text('今天的节奏'), findsOneWidget);
+    expect(find.text('本地事件趋势尚不可用。'), findsOneWidget);
   });
 
   testWidgets('break session can start, pause, resume and reset', (tester) async {
