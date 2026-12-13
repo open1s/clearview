@@ -4,8 +4,8 @@ import 'package:clearview/app.dart';
 
 void main() {
   testWidgets('renders the ClearView dashboard', (tester) async {
-    await tester.view.setPhysicalSize(const Size(1440, 1000));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ClearViewApp());
@@ -13,9 +13,10 @@ void main() {
     expect(find.text('今日屏幕使用'), findsOneWidget);
     expect(find.text('今日用眼趋势'), findsOneWidget);
   });
+
   testWidgets('break session can start, pause, resume and reset', (tester) async {
-    await tester.view.setPhysicalSize(const Size(1440, 1000));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -45,8 +46,8 @@ void main() {
   });
 
   testWidgets('break session completes at zero', (tester) async {
-    await tester.view.setPhysicalSize(const Size(1440, 1000));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -62,8 +63,8 @@ void main() {
   });
 
   testWidgets('blink training follows its three timed phases', (tester) async {
-    await tester.view.setPhysicalSize(const Size(1440, 1000));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -83,5 +84,4 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     expect(find.text('已完成'), findsOneWidget);
   });
-
 }

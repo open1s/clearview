@@ -17,31 +17,49 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Install unzip for Flutter SDK setup
+
+      - name: Install and verify unzip for Flutter SDK setup
         if: runner.os == 'Windows'
         shell: pwsh
-        run: choco install unzip -y --no-progress
+        run: |
+          choco install unzip -y --no-progress
+          $chocoBin = Join-Path $env:ChocolateyInstall 'bin'
+          $env:PATH = "$chocoBin;$env:PATH"
+          Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            throw "unzip was not found after installing the Chocolatey package."
+          }
+          unzip -v | Select-Object -First 1
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           cache: true
+
       - name: Generate desktop runners
         run: flutter create --platforms=windows,macos .
+
       - name: Resolve dependencies
         run: flutter pub get
+
       - name: Analyze
         run: flutter analyze
+
       - name: Test
         run: flutter test
-      - name: Build desktop app
+
+      - name: Build Windows app
         if: runner.os == 'Windows'
         run: flutter build windows --release
+
       - name: Package Windows build artifact
         if: runner.os == 'Windows'
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath clearview-windows-x64.zip -Force
+
       - name: Upload Windows build artifact
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
@@ -49,12 +67,15 @@ jobs:
           name: clearview-windows-x64
           path: clearview-windows-x64.zip
           if-no-files-found: error
-      - name: Build desktop app
+
+      - name: Build macOS app
         if: runner.os == 'macOS'
         run: flutter build macos --release
+
       - name: Package macOS build artifact
         if: runner.os == 'macOS'
         run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/clearview.app clearview-macos.zip
+
       - name: Upload macOS build artifact
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
