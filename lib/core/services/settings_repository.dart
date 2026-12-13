@@ -24,9 +24,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       }
       final settings = ClearViewSettings.fromJson(decoded);
       return settings.isValid ? settings : const ClearViewSettings();
-    } on FormatException {
-      return const ClearViewSettings();
-    } on TypeError {
+    } catch (_) {
       return const ClearViewSettings();
     }
   }
