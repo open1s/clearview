@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'core/services/settings_repository.dart';
 import 'core/services/usage_event_store.dart';
+import 'core/platform/desktop_runtime.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,4 +18,7 @@ Future<void> main() async {
     settingsRepository: SharedPreferencesSettingsRepository(),
     usageEventStore: eventStore,
   ));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    DesktopRuntime.instance.initialize();
+  });
 }
