@@ -9,6 +9,7 @@ class ClearViewSettings {
     this.launchAtLogin = false,
     this.pauseDuringFullscreen = true,
     this.breakOverlayEnabled = false,
+    this.autoGuideEnabled = true,
     this.closeToTray = true,
     this.reminderStyle = ReminderStyle.gentle,
   })  : assert(blinkRatePerMinute >= 6 && blinkRatePerMinute <= 8),
@@ -24,6 +25,10 @@ class ClearViewSettings {
   /// Opt-in fullscreen break overlay on the primary display. Default off so
   /// upgrades never change window behavior without explicit user intent.
   final bool breakOverlayEnabled;
+
+  /// When a break reminder fires, switch to the guided eye-care flow and
+  /// start it automatically instead of only showing a notification.
+  final bool autoGuideEnabled;
 
   /// Close hides to tray instead of quitting. Default true preserves the
   /// pre-preference behavior; persisted false means the window close button
@@ -42,6 +47,7 @@ class ClearViewSettings {
       launchAtLogin: json['launchAtLogin'] as bool,
       pauseDuringFullscreen: json['pauseDuringFullscreen'] as bool,
       breakOverlayEnabled: json['breakOverlayEnabled'] as bool? ?? false,
+      autoGuideEnabled: json['autoGuideEnabled'] as bool? ?? true,
       closeToTray: json['closeToTray'] as bool? ?? true,
       reminderStyle: style.isEmpty ? ReminderStyle.gentle : style.first,
     );
@@ -55,6 +61,7 @@ class ClearViewSettings {
         'launchAtLogin': launchAtLogin,
         'pauseDuringFullscreen': pauseDuringFullscreen,
         'breakOverlayEnabled': breakOverlayEnabled,
+        'autoGuideEnabled': autoGuideEnabled,
         'closeToTray': closeToTray,
         'reminderStyle': reminderStyle.name,
       };
@@ -80,6 +87,7 @@ class ClearViewSettings {
     bool? launchAtLogin,
     bool? pauseDuringFullscreen,
     bool? breakOverlayEnabled,
+    bool? autoGuideEnabled,
     bool? closeToTray,
     ReminderStyle? reminderStyle,
   }) =>
@@ -91,6 +99,7 @@ class ClearViewSettings {
         launchAtLogin: launchAtLogin ?? this.launchAtLogin,
         pauseDuringFullscreen: pauseDuringFullscreen ?? this.pauseDuringFullscreen,
         breakOverlayEnabled: breakOverlayEnabled ?? this.breakOverlayEnabled,
+        autoGuideEnabled: autoGuideEnabled ?? this.autoGuideEnabled,
         closeToTray: closeToTray ?? this.closeToTray,
         reminderStyle: reminderStyle ?? this.reminderStyle,
       );
