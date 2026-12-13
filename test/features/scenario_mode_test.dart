@@ -10,7 +10,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ScenarioModePage())));
-    expect(find.text('深海静流'), findsOneWidget);
+    expect(find.text('深海静流'), findsNWidgets(2));
     expect(find.text('林间微风'), findsOneWidget);
     expect(find.text('星空漫游'), findsOneWidget);
     expect(find.text('20 秒'), findsOneWidget);
