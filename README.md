@@ -8,6 +8,7 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 - Light Material 3 theme and responsive desktop/mobile-width navigation.
 - Immutable settings model with runtime validation, versioned JSON serialization, and local SharedPreferences persistence (6–8 blink cues/minute; 5–30 minute break interval).
 - SQLite-backed local completion event log for finished break and blink-training sessions, with weekly aggregates and in-app statistics.
+- Local CSV export, explicit record deletion with confirmation, and automatic 90-day event retention.
 - Break and blink-training flows use the shared lifecycle-safe countdown service, with start/pause/resume/reset controls and completion state.
 - Automated GitHub Actions validation matrix for Windows and macOS: dependency resolution, analysis, tests, and native desktop release builds.
 - `DesktopPlatform` contract separating UI/domain code from operating-system integration.
@@ -15,7 +16,7 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 
 ## Not implemented yet
 
-The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings and ClearView completion events are stored locally. Statistics now report only recorded ClearView break/training events; whole-system active screen time, other-app usage, blink-response rates, and longest uninterrupted screen session are not yet measured. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
+The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings and ClearView completion events are stored locally. Users can export or clear event records; records older than 90 days are pruned on startup. Statistics now report only recorded ClearView break/training events; whole-system active screen time, other-app usage, blink-response rates, and longest uninterrupted screen session are not yet measured. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
 
 ## Development
 
