@@ -10,7 +10,7 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 - Break and blink-training flows use the shared lifecycle-safe countdown service, with start/pause/resume/reset controls and completion state.
 - Automated GitHub Actions validation matrix for Windows and macOS: dependency resolution, analysis, tests, and native desktop release builds.
 - `DesktopPlatform` contract separating UI/domain code from operating-system integration.
-- Unit/widget tests for settings defaults, updates, timer lifecycle, and dashboard rendering.
+- Unit/widget tests for settings defaults, timer lifecycle, break controls/completion, all three training phases, and dashboard rendering.
 
 ## Not implemented yet
 
