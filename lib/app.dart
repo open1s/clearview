@@ -11,21 +11,30 @@ class ClearViewApp extends StatelessWidget {
     this.settingsRepository,
     this.usageEventStore,
     this.platform = const UnsupportedDesktopPlatform(),
+    this.clock,
   });
 
   final SettingsRepository? settingsRepository;
   final UsageEventStore? usageEventStore;
   final DesktopPlatform platform;
 
+  /// Injected clock for deterministic time-dependent surfaces in tests.
+  final DateTime Function()? clock;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'ClearView',
         debugShowCheckedModeBanner: false,
-        theme: ClearViewTheme.dark(),
+        // ThemeMode.system keeps CvPalette.of (platform brightness) and the
+        // ThemeData brightness consistent (ux-guide §8).
+        theme: ClearViewTheme.light(),
+        darkTheme: ClearViewTheme.dark(),
+        themeMode: ThemeMode.system,
         home: ClearViewShell(
           settingsRepository: settingsRepository,
           usageEventStore: usageEventStore,
           platform: platform,
+          clock: clock,
         ),
       );
 }

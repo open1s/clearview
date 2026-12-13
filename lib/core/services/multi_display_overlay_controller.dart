@@ -13,11 +13,18 @@ class MultiDisplayOverlayController {
     required DisplayTopologyService topology,
     required OverlayWindowFactory factory,
     this.onSkip,
+    bool Function(DisplayInfo display)? shouldCover,
   })  : _topology = topology,
-        _factory = factory;
+        _factory = factory,
+        _shouldCover = shouldCover;
 
   final DisplayTopologyService _topology;
   final OverlayWindowFactory _factory;
+
+  /// Optional filter for which displays get an overlay; called on start and
+  /// on every topology event. The product wiring excludes the primary
+  /// display, which already shows the in-app break UI.
+  final bool Function(DisplayInfo display)? _shouldCover;
 
   /// Settable so the owning page can (re)wire the skip action without
   /// recreating the controller. Read at click time.
@@ -36,7 +43,7 @@ class MultiDisplayOverlayController {
     _active = true;
     _registerTopologyListener();
     for (final display in _topology.listDisplays()) {
-      _createOverlay(display);
+      if (_covers(display)) _createOverlay(display);
     }
   }
 
@@ -73,13 +80,19 @@ class MultiDisplayOverlayController {
     if (!_active) return;
     switch (event) {
       case DisplayAdded(:final display):
-        _createOverlay(display);
+        if (_covers(display)) _createOverlay(display);
       case DisplayRemoved(:final display):
         _closeOverlay(display.id);
       case DisplayChanged(:final display):
         final handle = _overlays[display.id];
         if (handle == null) {
-          _createOverlay(display);
+          if (_covers(display)) _createOverlay(display);
+          return;
+        }
+        if (!_covers(display)) {
+          // The display left the covered set (e.g. became primary); its
+          // overlay must not orphan.
+          _closeOverlay(display.id);
           return;
         }
         try {
@@ -92,6 +105,8 @@ class MultiDisplayOverlayController {
         } catch (_) {}
     }
   }
+
+  bool _covers(DisplayInfo display) => _shouldCover?.call(display) ?? true;
 
   void _createOverlay(DisplayInfo display) {
     if (_overlays.containsKey(display.id)) return;

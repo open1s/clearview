@@ -289,4 +289,119 @@ void main() {
     expect(controller.coveredDisplayIds, isEmpty);
     expect(factory.handles[2]!.closeCount, 1);
   });
+
+  group('shouldCover (FR-10 product wiring)', () {
+    test('start covers only displays the predicate accepts', () async {
+      final topology = _FakeTopology([_display(1, isPrimary: true), _display(2)]);
+      final factory = _FakeFactory();
+      final controller = MultiDisplayOverlayController(
+        topology: topology,
+        factory: factory,
+        shouldCover: (display) => !display.isPrimary,
+      );
+
+      await controller.start();
+
+      expect(controller.coveredDisplayIds, {2});
+      expect(factory.created.map((d) => d.id), {2});
+      await controller.end();
+    });
+
+    test('topology events respect the predicate and never orphan overlays',
+        () async {
+      final topology = _FakeTopology([_display(1)]);
+      final factory = _FakeFactory();
+      final controller = MultiDisplayOverlayController(
+        topology: topology,
+        factory: factory,
+        shouldCover: (display) => !display.isPrimary,
+      );
+      await controller.start();
+
+      // A new primary display is not covered.
+      topology.emit(DisplayAdded(_display(2, isPrimary: true)));
+      expect(controller.coveredDisplayIds, {1});
+
+      // A new secondary display is covered.
+      topology.emit(DisplayAdded(_display(3)));
+      expect(controller.coveredDisplayIds, {1, 3});
+
+      // A covered display that becomes primary loses its overlay.
+      topology.emit(DisplayChanged(DisplayInfo(
+        id: 3,
+        x: 0,
+        y: 0,
+        width: 1920,
+        height: 1080,
+        isPrimary: true,
+      )));
+      expect(factory.handles[3]!.closeCount, 1);
+      expect(controller.coveredDisplayIds, {1});
+
+      await controller.end();
+      expect(factory.handles[1]!.closeCount, 1);
+    });
+  });
+
+  group('product wiring lifecycle (FR-10)', () {
+    test('start/pause/stop/complete cycles re-register and never orphan',
+        () async {
+      final topology = _FakeTopology([_display(1, isPrimary: true), _display(2)]);
+      final factory = _FakeFactory();
+      final controller = MultiDisplayOverlayController(
+        topology: topology,
+        factory: factory,
+        shouldCover: (display) => !display.isPrimary,
+      );
+
+      // Session starts: overlays on secondaries only.
+      await controller.start();
+      expect(controller.coveredDisplayIds, {2});
+
+      // Pause ends the overlays; the topology listener is released.
+      await controller.end();
+      expect(factory.handles[2]!.closeCount, 1);
+      expect(topology.disposed, isTrue);
+
+      // A topology change between sessions creates nothing.
+      factory.created.clear();
+      topology.emit(DisplayAdded(_display(3)));
+      expect(factory.created, isEmpty);
+
+      // Resume re-registers and re-covers current secondaries.
+      await controller.start();
+      expect(controller.coveredDisplayIds, {2});
+      expect(factory.handles[2]!.closeCount, 1); // not re-closed yet
+      expect(topology.listenerCount, 1);
+
+      // Display disconnect mid-session cleans up that overlay only.
+      topology.emit(DisplayRemoved(_display(2)));
+      expect(controller.coveredDisplayIds, isEmpty);
+      expect(factory.handles[2]!.closeCount, 2);
+
+      // Completion/app shutdown: dispose ends whatever remains.
+      topology.emit(DisplayAdded(_display(4)));
+      expect(controller.coveredDisplayIds, {4});
+      controller.dispose();
+      expect(factory.handles[4]!.closeCount, 1);
+      expect(controller.isActive, isFalse);
+      expect(topology.disposed, isTrue);
+    });
+
+    test('the overlay skip action reaches the current onSkip', () async {
+      final topology = _FakeTopology([_display(2)]);
+      final factory = _FakeFactory();
+      var skips = 0;
+      final controller = MultiDisplayOverlayController(
+        topology: topology,
+        factory: factory,
+        shouldCover: (display) => !display.isPrimary,
+      )..onSkip = () => skips++;
+
+      await controller.start();
+      factory.skipCallbacks[2]!();
+      expect(skips, 1);
+      await controller.end();
+    });
+  });
 }

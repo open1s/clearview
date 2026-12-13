@@ -1,88 +1,194 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Design tokens for the ClearView dark glass theme.
-class CvColors {
-  static const bg = Color(0xFF070B14);
-  static const bgElevated = Color(0xFF0D1424);
-  static const ink = Color(0xFFE8EEF9);
-  static const muted = Color(0xFF8A94A8);
-  static const cyan = Color(0xFF22D3EE);
-  static const blue = Color(0xFF3B82F6);
-  static const violet = Color(0xFF8B5CF6);
-  static const glassLine = Color(0x24FFFFFF);
-  static const glassFill = Color(0x0FFFFFFF);
-  static const List<Color> heroGradient = [cyan, blue, violet];
+/// Calm clinical-soft palette from docs/ux-guide.md §2.2. Light is the
+/// default theme; dark resolves from the OS setting via `ThemeMode.system`,
+/// which keeps [of] and `Theme.of(context).brightness` consistent.
+/// Widgets must not hardcode these hex values — resolve through [of].
+class CvPalette {
+  const CvPalette({
+    required this.background,
+    required this.surface,
+    required this.surfaceAlt,
+    required this.ink,
+    required this.muted,
+    required this.faint,
+    required this.border,
+    required this.accent,
+    required this.onAccent,
+    required this.accentSoft,
+    required this.success,
+    required this.successSoft,
+    required this.warning,
+    required this.danger,
+    required this.focusRing,
+  });
+
+  final Color background;
+  final Color surface;
+  final Color surfaceAlt;
+  final Color ink;
+  final Color muted;
+  final Color faint;
+  final Color border;
+  final Color accent;
+  final Color onAccent;
+  final Color accentSoft;
+  final Color success;
+  final Color successSoft;
+
+  /// Caution text only (e.g. "signal unavailable"), never decoration.
+  final Color warning;
+  final Color danger;
+
+  /// 2 px keyboard focus outline color.
+  final Color focusRing;
+
+  static const light = CvPalette(
+    background: Color(0xFFF6F9FB),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFEEF3F6),
+    ink: Color(0xFF16323F),
+    muted: Color(0xFF475569),
+    faint: Color(0xFF64748B),
+    border: Color(0xFFDDE5EB),
+    accent: Color(0xFF0E7490),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFE0F2F7),
+    success: Color(0xFF047857),
+    successSoft: Color(0xFFE7F6EF),
+    warning: Color(0xFFB45309),
+    danger: Color(0xFFB91C1C),
+    focusRing: Color(0xFF0E7490),
+  );
+
+  static const dark = CvPalette(
+    background: Color(0xFF0C141A),
+    surface: Color(0xFF132029),
+    surfaceAlt: Color(0xFF1A2B36),
+    ink: Color(0xFFE8EEF2),
+    muted: Color(0xFFA8B8C4),
+    faint: Color(0xFF8296A3),
+    border: Color(0xFF24363F),
+    accent: Color(0xFF3ECFDF),
+    onAccent: Color(0xFF06222A),
+    accentSoft: Color(0xFF123B44),
+    success: Color(0xFF4ADE80),
+    successSoft: Color(0xFF12331F),
+    warning: Color(0xFFFBBF24),
+    danger: Color(0xFFF87171),
+    focusRing: Color(0xFF3ECFDF),
+  );
+
+  static CvPalette of(BuildContext context) =>
+      MediaQuery.platformBrightnessOf(context) == Brightness.dark
+          ? dark
+          : light;
 }
 
+/// Shape and spacing constants from docs/ux-guide.md §2.4/§5.
+class CvTokens {
+  const CvTokens._();
+
+  static const double radiusPanel = 16;
+  static const double radiusControl = 10;
+  static const double radiusBar = 2;
+  static const double paddingPanel = 24;
+  static const double controlMinHeight = 40;
+  static const double heroButtonHeight = 48;
+}
+
+/// Material theme built from [CvPalette] so framework components (sliders,
+/// dialogs, navigation bars, snackbars) follow the same palette the custom
+/// widgets resolve through [CvPalette.of].
 class ClearViewTheme {
-  static ThemeData dark() {
+  static ThemeData light() => _build(CvPalette.light, Brightness.light);
+
+  static ThemeData dark() => _build(CvPalette.dark, Brightness.dark);
+
+  static ThemeData _build(CvPalette p, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: CvColors.cyan,
-      brightness: Brightness.dark,
-      surface: CvColors.bgElevated,
+      seedColor: p.accent,
+      brightness: brightness,
+    ).copyWith(
+      primary: p.accent,
+      onPrimary: p.onAccent,
+      secondary: p.accent,
+      surface: p.surface,
+      onSurface: p.ink,
+      surfaceContainerHighest: p.surfaceAlt,
+      outline: p.border,
+      error: p.danger,
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: CvColors.bg,
-      canvasColor: CvColors.bg,
-      cardTheme: const CardThemeData(
-        color: Colors.transparent,
+      scaffoldBackgroundColor: p.background,
+      canvasColor: p.background,
+      cardTheme: CardThemeData(
+        color: p.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CvTokens.radiusPanel),
+          side: BorderSide(color: p.border),
+        ),
       ),
-      sliderTheme: const SliderThemeData(
-        activeTrackColor: CvColors.cyan,
-        inactiveTrackColor: Color(0x1F22D3EE),
-        thumbColor: CvColors.cyan,
-        overlayColor: Color(0x2222D3EE),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: p.accent,
+        inactiveTrackColor: p.surfaceAlt,
+        thumbColor: p.accent,
+        overlayColor: p.accent.withValues(alpha: 0.14),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF16203A),
-        contentTextStyle: const TextStyle(color: CvColors.ink),
+        backgroundColor: p.surface,
+        contentTextStyle: TextStyle(color: p.ink),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF101828),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: CvColors.bgElevated.withValues(alpha: 0.85),
-        indicatorColor: CvColors.cyan.withValues(alpha: 0.18),
+        backgroundColor: p.surface,
+        indicatorColor: p.accentSoft,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? CvColors.cyan
-                : CvColors.muted,
+                ? p.accent
+                : p.muted,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             color: states.contains(WidgetState.selected)
-                ? CvColors.ink
-                : CvColors.muted,
+                ? p.ink
+                : p.muted,
             fontSize: 12,
           ),
         ),
       ),
-      dividerColor: const Color(0x14FFFFFF),
-      focusColor: CvColors.cyan.withValues(alpha: 0.12),
-      hoverColor: Colors.white.withValues(alpha: 0.04),
-      splashColor: CvColors.cyan.withValues(alpha: 0.10),
-      highlightColor: CvColors.cyan.withValues(alpha: 0.06),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: CvColors.ink),
-        bodyMedium: TextStyle(color: CvColors.ink),
-        bodySmall: TextStyle(color: CvColors.muted),
-        titleLarge: TextStyle(color: CvColors.ink),
-        titleMedium: TextStyle(color: CvColors.ink),
-        titleSmall: TextStyle(color: CvColors.muted),
-        labelLarge: TextStyle(color: CvColors.ink),
-        labelMedium: TextStyle(color: CvColors.muted),
-        labelSmall: TextStyle(color: CvColors.muted),
+      dividerColor: p.border,
+      focusColor: p.focusRing.withValues(alpha: 0.12),
+      hoverColor: p.ink.withValues(alpha: 0.04),
+      splashColor: p.accent.withValues(alpha: 0.10),
+      highlightColor: p.accent.withValues(alpha: 0.06),
+      textTheme: TextTheme(
+        bodyLarge: TextStyle(color: p.ink),
+        bodyMedium: TextStyle(color: p.ink),
+        bodySmall: TextStyle(color: p.muted),
+        titleLarge: TextStyle(color: p.ink),
+        titleMedium: TextStyle(color: p.ink),
+        titleSmall: TextStyle(color: p.muted),
+        labelLarge: TextStyle(color: p.ink),
+        labelMedium: TextStyle(color: p.muted),
+        labelSmall: TextStyle(color: p.muted),
       ),
     );
   }

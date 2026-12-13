@@ -1,4 +1,27 @@
-enum UsageEventType { breakCompleted, blinkTrainingCompleted }
+/// FR-06 event taxonomy: routine completions reconcile with what the user
+/// actually finished; guidance signal events record what the product offered
+/// and what the user chose. Deferred/dismissed signals must never be counted
+/// as completions.
+enum UsageEventType {
+  breakCompleted,
+  blinkTrainingCompleted,
+  offered,
+  accepted,
+  deferred,
+  skipped,
+  interrupted;
+
+  /// The two completion types the statistics aggregate on.
+  bool get isRoutineCompletion =>
+      this == breakCompleted || this == blinkTrainingCompleted;
+
+  static UsageEventType? tryParse(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+}
 
 class UsageEvent {
   const UsageEvent({
@@ -22,9 +45,13 @@ class UsageEvent {
 
   factory UsageEvent.fromDatabaseMap(Map<String, Object?> map) {
     final typeName = map['type'] as String;
+    final type = UsageEventType.tryParse(typeName);
+    if (type == null) {
+      throw ArgumentError.value(typeName, 'type', 'Unknown usage event type.');
+    }
     return UsageEvent(
       id: map['id'] as int,
-      type: UsageEventType.values.firstWhere((value) => value.name == typeName),
+      type: type,
       completedAt: DateTime.fromMillisecondsSinceEpoch(map['completed_at'] as int),
       durationSeconds: map['duration_seconds'] as int,
     );

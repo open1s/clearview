@@ -22,7 +22,7 @@ void main() {
       expect(guide.currentStep.title, '闭眼休息');
 
       async.elapse(const Duration(seconds: 15));
-      expect(guide.currentStep.title, '转动眼球');
+      expect(guide.currentStep.title, '放松肩颈');
 
       async.elapse(const Duration(seconds: 15));
       expect(guide.isCompleted, isTrue);
@@ -43,7 +43,7 @@ void main() {
       expect(guide.remaining, const Duration(seconds: 15));
       expect(guide.currentStep.title, '远眺放松');
 
-      guide.resume();
+      guide.start();
       async.elapse(const Duration(seconds: 15));
       expect(guide.currentStep.title, '缓慢眨眼');
     });
@@ -60,7 +60,7 @@ void main() {
 
       guide.skipStep();
       guide.skipStep();
-      expect(guide.currentStep.title, '转动眼球');
+      expect(guide.currentStep.title, '放松肩颈');
       guide.skipStep();
       expect(guide.isCompleted, isTrue);
     });
@@ -80,7 +80,7 @@ void main() {
       async.elapse(const Duration(seconds: 10));
       expect(guide.remaining, const Duration(seconds: 10));
 
-      guide.resume();
+      guide.start();
       async.elapse(const Duration(seconds: 10));
       expect(guide.currentStep.title, '闭眼休息');
     });
@@ -130,6 +130,45 @@ void main() {
       expect(guide.stepProgress, 0);
       async.elapse(const Duration(seconds: 10));
       expect(guide.stepProgress, closeTo(0.5, 0.01));
+    });
+  });
+
+  test('elapsed banks a partially run step when it is skipped', () {
+    fakeAsync((async) {
+      final guide = EyeCareGuide(onChanged: () {});
+      guide.start();
+      async.elapse(const Duration(seconds: 7));
+      expect(guide.elapsed, const Duration(seconds: 7));
+
+      guide.skipStep();
+      expect(guide.elapsed, const Duration(seconds: 7));
+
+      async.elapse(const Duration(seconds: 5));
+      guide.skipStep();
+      expect(guide.elapsed, const Duration(seconds: 12));
+
+      guide.skipStep();
+      expect(guide.elapsed, const Duration(seconds: 12));
+
+      async.elapse(const Duration(seconds: 15));
+      expect(guide.isCompleted, isTrue);
+      expect(guide.elapsed, const Duration(seconds: 27));
+    });
+  });
+
+  test('elapsed excludes paused time', () {
+    fakeAsync((async) {
+      final guide = EyeCareGuide(onChanged: () {});
+      guide.start();
+      async.elapse(const Duration(seconds: 5));
+      guide.pause();
+      async.elapse(const Duration(seconds: 30));
+      expect(guide.elapsed, const Duration(seconds: 5));
+
+      guide.start();
+      async.elapse(const Duration(seconds: 15));
+      expect(guide.elapsed, const Duration(seconds: 20));
+      expect(guide.currentStep.title, '缓慢眨眼');
     });
   });
 
