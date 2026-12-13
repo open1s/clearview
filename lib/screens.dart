@@ -1,0 +1,250 @@
+import 'package:flutter/material.dart';
+import 'core/models/clear_view_settings.dart';
+
+const ink = Color(0xFF24364E);
+const muted = Color(0xFF8290A2);
+const blue = Color(0xFF3478E5);
+const line = Color(0xFFE9EDF3);
+
+enum AppPage { dashboard, breakGuide, training, statistics, settings }
+
+class ClearViewShell extends StatefulWidget {
+  const ClearViewShell({super.key});
+  @override
+  State<ClearViewShell> createState() => _ClearViewShellState();
+}
+
+class _ClearViewShellState extends State<ClearViewShell> {
+  AppPage page = AppPage.dashboard;
+  ClearViewSettings settings = const ClearViewSettings();
+  static const items = [
+    (AppPage.dashboard, '总览', Icons.space_dashboard_outlined),
+    (AppPage.breakGuide, '休息引导', Icons.coffee_outlined),
+    (AppPage.training, '眨眼训练', Icons.remove_red_eye_outlined),
+    (AppPage.statistics, '用眼统计', Icons.query_stats_outlined),
+    (AppPage.settings, '设置中心', Icons.settings_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 1050;
+    return Scaffold(
+      body: SafeArea(child: Row(children: [
+        if (!compact) Container(
+          width: 220, padding: const EdgeInsets.all(18),
+          decoration: const BoxDecoration(color: Colors.white, border: Border(right: BorderSide(color: line))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('◉  ClearView', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ink)),
+            const SizedBox(height: 28),
+            for (final item in items)
+              ListTile(
+                dense: true, leading: Icon(item.$3, color: page == item.$1 ? blue : muted),
+                title: Text(item.$2, style: TextStyle(color: page == item.$1 ? blue : ink)),
+                selected: page == item.$1, onTap: () => setState(() => page = item.$1),
+              ),
+            const Spacer(),
+            const Text('Desktop · v0.2.0', style: TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+        Expanded(child: Column(children: [
+          Container(
+            height: 68, padding: const EdgeInsets.symmetric(horizontal: 24),
+            decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: line))),
+            child: Row(children: [
+              Expanded(child: Text(items[page.index].$2, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: ink))),
+              const Icon(Icons.circle, size: 8, color: Colors.green),
+              const SizedBox(width: 8),
+              const Text('应用就绪', style: TextStyle(color: muted, fontSize: 12)),
+            ]),
+          ),
+          Expanded(child: SingleChildScrollView(
+            key: ValueKey(page), padding: const EdgeInsets.all(24),
+            child: Center(child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: _buildPage(),
+            )),
+          )),
+        ])),
+      ])),
+      bottomNavigationBar: compact ? NavigationBar(
+        selectedIndex: page.index,
+        onDestinationSelected: (i) => setState(() => page = AppPage.values[i]),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.space_dashboard_outlined), label: '总览'),
+          NavigationDestination(icon: Icon(Icons.coffee_outlined), label: '休息'),
+          NavigationDestination(icon: Icon(Icons.remove_red_eye_outlined), label: '训练'),
+          NavigationDestination(icon: Icon(Icons.query_stats_outlined), label: '统计'),
+          NavigationDestination(icon: Icon(Icons.settings_outlined), label: '设置'),
+        ],
+      ) : null,
+    );
+  }
+
+  Widget _buildPage() => switch (page) {
+    AppPage.dashboard => _Dashboard(
+      onBreak: () => setState(() => page = AppPage.breakGuide),
+      onTraining: () => setState(() => page = AppPage.training),
+    ),
+    AppPage.breakGuide => const _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', seconds: '20 秒'),
+    AppPage.training => const _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', seconds: '02:00'),
+    AppPage.statistics => const _StatisticsPage(),
+    AppPage.settings => _SettingsPage(settings: settings, onChanged: (v) => setState(() => settings = v)),
+  };
+}
+
+class _Dashboard extends StatelessWidget {
+  const _Dashboard({required this.onBreak, required this.onTraining});
+  final VoidCallback onBreak, onTraining;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _Heading('今天的节奏', '了解屏幕使用情况，适时给眼睛一点空间。'),
+    const SizedBox(height: 18),
+    const Wrap(spacing: 14, runSpacing: 14, children: [
+      _Metric('今日屏幕使用', '3小时 28分', Icons.monitor_outlined),
+      _Metric('已完成休息', '6 次', Icons.coffee_outlined),
+      _Metric('眨眼提示响应', '72%', Icons.remove_red_eye_outlined),
+      _Metric('最长连续使用', '42 分钟', Icons.timelapse_outlined),
+    ]),
+    const SizedBox(height: 20),
+    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('今日用眼趋势', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+      SizedBox(height: 8),
+      Text('示意数据 · 接入系统活动监测后显示真实记录', style: TextStyle(fontSize: 11, color: muted)),
+      SizedBox(height: 20),
+      SizedBox(height: 110, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        _Bar(42), _Bar(64), _Bar(52), _Bar(90), _Bar(68), _Bar(104), _Bar(76), _Bar(94), _Bar(58), _Bar(80),
+      ])),
+    ])),
+    const SizedBox(height: 20),
+    const Text('快速开始', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+    const SizedBox(height: 12),
+    Wrap(spacing: 12, children: [
+      FilledButton.icon(onPressed: onBreak, icon: const Icon(Icons.coffee), label: const Text('开始休息')),
+      OutlinedButton.icon(onPressed: onTraining, icon: const Icon(Icons.visibility), label: const Text('眨眼练习')),
+    ]),
+  ]);
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar(this.height);
+  final double height;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    child: Align(alignment: Alignment.bottomCenter, child: Container(
+      height: height, decoration: BoxDecoration(color: const Color(0xFFB8D2FA), borderRadius: BorderRadius.circular(5)),
+    )),
+  ));
+}
+
+class _StatisticsPage extends StatelessWidget {
+  const _StatisticsPage();
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _Heading('用眼统计', '查看使用节奏与休息习惯。'),
+    const SizedBox(height: 18),
+    const Wrap(spacing: 14, runSpacing: 14, children: [
+      _Metric('休息完成率', '86%', Icons.check_circle_outline),
+      _Metric('有效休息', '6 次', Icons.coffee_outlined),
+      _Metric('训练完成', '2 次', Icons.visibility_outlined),
+    ]),
+    const SizedBox(height: 18),
+    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('最近 7 天', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+      SizedBox(height: 14),
+      Text('周一     ███████░░░', style: TextStyle(color: muted)),
+      Text('周二     █████████░', style: TextStyle(color: muted)),
+      Text('周三     █████░░░░░', style: TextStyle(color: muted)),
+      Text('周四     ██████████', style: TextStyle(color: muted)),
+      Text('周五     ███████░░░', style: TextStyle(color: muted)),
+      SizedBox(height: 12),
+      Text('当前为原型示意数据，真实统计需要接入系统活动事件与本地存储。', style: TextStyle(fontSize: 11, color: muted)),
+    ])),
+  ]);
+}
+
+class _SettingsPage extends StatelessWidget {
+  const _SettingsPage({required this.settings, required this.onChanged});
+  final ClearViewSettings settings;
+  final ValueChanged<ClearViewSettings> onChanged;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _Heading('设置中心', '按自己的工作节奏调整提醒。'),
+    const SizedBox(height: 18),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('眨眼提示', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('启用眨眼提示'), value: settings.blinkRemindersEnabled, onChanged: (v) => onChanged(settings.copyWith(blinkRemindersEnabled: v))),
+      Text('每分钟提示次数：' + settings.blinkRatePerMinute.toString()),
+      Slider(value: settings.blinkRatePerMinute.toDouble(), min: 6, max: 8, divisions: 2, onChanged: (v) => onChanged(settings.copyWith(blinkRatePerMinute: v.round()))),
+      const Divider(),
+      const Text('休息提醒', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+      Text('连续使用间隔：' + settings.breakIntervalMinutes.toString() + ' 分钟'),
+      Slider(value: settings.breakIntervalMinutes.toDouble(), min: 5, max: 30, divisions: 25, onChanged: (v) => onChanged(settings.copyWith(breakIntervalMinutes: v.round()))),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('柔和提醒'), value: settings.gentleReminders, onChanged: (v) => onChanged(settings.copyWith(gentleReminders: v))),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('全屏时暂停提醒'), value: settings.pauseDuringFullscreen, onChanged: (v) => onChanged(settings.copyWith(pauseDuringFullscreen: v))),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('登录时启动'), value: settings.launchAtLogin, onChanged: (v) => onChanged(settings.copyWith(launchAtLogin: v))),
+      const Divider(),
+      const Text('提醒方式', style: TextStyle(fontWeight: FontWeight.bold, color: ink)),
+      RadioListTile<ReminderStyle>(value: ReminderStyle.gentle, groupValue: settings.reminderStyle, title: const Text('柔和提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
+      RadioListTile<ReminderStyle>(value: ReminderStyle.standard, groupValue: settings.reminderStyle, title: const Text('标准提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
+      RadioListTile<ReminderStyle>(value: ReminderStyle.silent, groupValue: settings.reminderStyle, title: const Text('仅记录，不提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
+    ])),
+    const SizedBox(height: 10),
+    const Text('设置仅保存在本次运行的内存中；系统托盘、登录启动和全屏检测尚未接入原生实现。', style: TextStyle(fontSize: 11, color: muted)),
+  ]);
+}
+
+class _InfoPage extends StatelessWidget {
+  const _InfoPage({required this.title, required this.description, required this.seconds});
+  final String title, description, seconds;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    _Heading(title, description),
+    const SizedBox(height: 20),
+    _Panel(child: Column(children: [
+      const Icon(Icons.spa_outlined, color: blue, size: 64),
+      const SizedBox(height: 16),
+      Text(seconds, style: const TextStyle(fontSize: 42, fontWeight: FontWeight.bold, color: blue)),
+      const SizedBox(height: 12),
+      Text(description, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+      const SizedBox(height: 18),
+      const Text('计时交互将在后续迭代接入统一 SessionTimer。', style: TextStyle(fontSize: 11, color: muted)),
+    ])),
+  ]);
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, this.subtitle);
+  final String title, subtitle;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: ink)),
+    const SizedBox(height: 5),
+    Text(subtitle, style: const TextStyle(fontSize: 12, color: muted)),
+  ]);
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity, padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+    child: child,
+  );
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric(this.title, this.value, this.icon);
+  final String title, value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 240, child: _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Icon(icon, color: blue), const SizedBox(height: 12),
+    Text(title, style: const TextStyle(fontSize: 12, color: muted)),
+    const SizedBox(height: 5),
+    Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: ink)),
+    const Text('示意数据', style: TextStyle(fontSize: 10, color: muted)),
+  ])));
+}
