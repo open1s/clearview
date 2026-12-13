@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/services/session_timer.dart';
+import 'core/models/usage_event.dart';
+import 'core/services/settings_repository.dart';
+import 'core/services/usage_event_store.dart';
 
 const ink = Color(0xFF24364E);
 const muted = Color(0xFF8290A2);
@@ -10,7 +15,10 @@ const line = Color(0xFFE9EDF3);
 enum AppPage { dashboard, breakGuide, training, statistics, settings }
 
 class ClearViewShell extends StatefulWidget {
-  const ClearViewShell({super.key});
+  const ClearViewShell({super.key, this.settingsRepository, this.usageEventStore});
+
+  final SettingsRepository? settingsRepository;
+  final UsageEventStore? usageEventStore;
   @override
   State<ClearViewShell> createState() => _ClearViewShellState();
 }
@@ -18,6 +26,36 @@ class ClearViewShell extends StatefulWidget {
 class _ClearViewShellState extends State<ClearViewShell> {
   AppPage page = AppPage.dashboard;
   ClearViewSettings settings = const ClearViewSettings();
+  bool settingsLoading = false;
+  String? settingsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final repository = widget.settingsRepository;
+    if (repository == null) return;
+    setState(() => settingsLoading = true);
+    try {
+      final loaded = await repository.load();
+      if (mounted) setState(() { settings = loaded; settingsLoading = false; });
+    } catch (_) {
+      if (mounted) setState(() { settingsLoading = false; settingsError = '设置读取失败，当前使用默认值。'; });
+    }
+  }
+
+  void _updateSettings(ClearViewSettings value) {
+    setState(() { settings = value; settingsError = null; });
+    final repository = widget.settingsRepository;
+    if (repository != null) {
+      unawaited(repository.save(value).catchError((Object error) {
+        if (mounted) setState(() => settingsError = '设置保存失败，请检查本地存储空间。');
+      }));
+    }
+  }
   static const items = [
     (AppPage.dashboard, '总览', Icons.space_dashboard_outlined),
     (AppPage.breakGuide, '休息引导', Icons.coffee_outlined),
@@ -55,14 +93,17 @@ class _ClearViewShellState extends State<ClearViewShell> {
               Expanded(child: Text(items[page.index].$2, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: ink))),
               const Icon(Icons.circle, size: 8, color: muted),
               const SizedBox(width: 8),
-              const Text('原型模式 · 未连接系统监测', style: TextStyle(color: muted, fontSize: 12)),
+              Text(widget.usageEventStore == null ? '演示模式 · 未连接本地记录' : '本地记录 · 未连接系统活动监测', style: const TextStyle(color: muted, fontSize: 12)),
             ]),
           ),
           Expanded(child: SingleChildScrollView(
             key: ValueKey(page), padding: const EdgeInsets.all(24),
             child: Center(child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1080),
-              child: _buildPage(),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (settingsError != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(settingsError!, style: const TextStyle(color: Colors.red))),
+                _buildPage(),
+              ]),
             )),
           )),
         ])),
@@ -83,19 +124,21 @@ class _ClearViewShellState extends State<ClearViewShell> {
 
   Widget _buildPage() => switch (page) {
     AppPage.dashboard => _Dashboard(
+      eventStore: widget.usageEventStore,
       onBreak: () => setState(() => page = AppPage.breakGuide),
       onTraining: () => setState(() => page = AppPage.training),
     ),
-    AppPage.breakGuide => const _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false),
-    AppPage.training => const _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true),
-    AppPage.statistics => const _StatisticsPage(),
-    AppPage.settings => _SettingsPage(settings: settings, onChanged: (v) => setState(() => settings = v)),
+    AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore),
+    AppPage.training => _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true, eventStore: widget.usageEventStore),
+    AppPage.statistics => _StatisticsPage(eventStore: widget.usageEventStore),
+    AppPage.settings => _SettingsPage(settings: settings, onChanged: _updateSettings, loading: settingsLoading),
   };
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.onBreak, required this.onTraining});
+  const _Dashboard({required this.onBreak, required this.onTraining, this.eventStore});
   final VoidCallback onBreak, onTraining;
+  final UsageEventStore? eventStore;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _Heading('今天的节奏', '了解屏幕使用情况，适时给眼睛一点空间。'),
