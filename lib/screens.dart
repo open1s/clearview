@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/models/clear_view_settings.dart';
+import 'core/services/session_timer.dart';
 
 const ink = Color(0xFF24364E);
 const muted = Color(0xFF8290A2);
@@ -54,7 +55,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
               Expanded(child: Text(items[page.index].$2, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: ink))),
               const Icon(Icons.circle, size: 8, color: Colors.green),
               const SizedBox(width: 8),
-              const Text('应用就绪', style: TextStyle(color: muted, fontSize: 12)),
+              const Text('原型模式 · 未连接系统监测', style: TextStyle(color: muted, fontSize: 12)),
             ]),
           ),
           Expanded(child: SingleChildScrollView(
@@ -194,21 +195,114 @@ class _SettingsPage extends StatelessWidget {
   ]);
 }
 
-class _InfoPage extends StatelessWidget {
+class _InfoPage extends StatefulWidget {
   const _InfoPage({required this.title, required this.description, required this.seconds});
   final String title, description, seconds;
+
+  @override
+  State<_InfoPage> createState() => _InfoPageState();
+}
+
+class _InfoPageState extends State<_InfoPage> {
+  late final Duration _duration;
+  late final SessionTimer _timer;
+  Duration _remaining = Duration.zero;
+  bool _hasStarted = false;
+  bool _completed = false;
+
+  bool get _isTraining => widget.title == '眨眼训练';
+
+  @override
+  void initState() {
+    super.initState();
+    _duration = _isTraining ? const Duration(seconds: 120) : const Duration(seconds: 20);
+    _remaining = _duration;
+    _timer = SessionTimer(
+      onTick: (remaining) {
+        if (mounted) setState(() => _remaining = remaining);
+      },
+      onComplete: () {
+        if (mounted) setState(() => _completed = true);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.dispose();
+    super.dispose();
+  }
+
+  String get _timeLabel {
+    final minutes = _remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = _remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  String get _phaseLabel {
+    if (!_isTraining) return '休息时间';
+    final elapsed = _duration.inSeconds - _remaining.inSeconds;
+    if (elapsed < 30) return '阶段 1/3 · 自然眨眼';
+    if (elapsed < 90) return '阶段 2/3 · 轻柔完整眨眼';
+    return '阶段 3/3 · 自然恢复';
+  }
+
+  void _startOrResume() {
+    setState(() {
+      if (_completed || _remaining == Duration.zero) {
+        _remaining = _duration;
+        _completed = false;
+        _timer.start(_duration);
+      } else if (_hasStarted) {
+        _timer.resume();
+      } else {
+        _timer.start(_duration);
+      }
+      _hasStarted = true;
+    });
+  }
+
+  void _pause() {
+    _timer.pause();
+    setState(() {});
+  }
+
+  void _reset() {
+    _timer.reset();
+    setState(() {
+      _remaining = _duration;
+      _hasStarted = false;
+      _completed = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => Column(children: [
-    _Heading(title, description),
+    _Heading(widget.title, widget.description),
     const SizedBox(height: 20),
     _Panel(child: Column(children: [
       const Icon(Icons.spa_outlined, color: blue, size: 64),
       const SizedBox(height: 16),
-      Text(seconds, style: const TextStyle(fontSize: 42, fontWeight: FontWeight.bold, color: blue)),
+      Text(_completed ? '已完成' : _timeLabel, style: const TextStyle(fontSize: 42, fontWeight: FontWeight.bold, color: blue)),
+      const SizedBox(height: 8),
+      Text(_completed ? '本次流程已结束，可以按自己的节奏返回工作。' : _phaseLabel,
+        textAlign: TextAlign.center, style: const TextStyle(color: muted)),
       const SizedBox(height: 12),
-      Text(description, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+      Text(widget.description, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
       const SizedBox(height: 18),
-      const Text('计时交互将在后续迭代接入统一 SessionTimer。', style: TextStyle(fontSize: 11, color: muted)),
+      Wrap(spacing: 10, alignment: WrapAlignment.center, children: [
+        FilledButton(
+          onPressed: _timer.isRunning ? null : _startOrResume,
+          child: Text(_completed ? '再来一次' : (_hasStarted ? '继续' : '开始')),
+        ),
+        OutlinedButton(onPressed: _hasStarted && !_completed ? _pause : null, child: const Text('暂停')),
+        TextButton(onPressed: _reset, child: const Text('重置')),
+      ]),
+      const SizedBox(height: 10),
+      Text(_isTraining
+        ? '全程 120 秒；保持自然、轻柔，不要用力挤眼。'
+        : '请看向真实远处的物体；屏幕动画不能替代远眺。',
+        textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: muted)),
     ])),
   ]);
 }
