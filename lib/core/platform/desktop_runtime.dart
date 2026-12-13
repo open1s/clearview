@@ -17,6 +17,10 @@ class DesktopRuntime {
   /// false, the close request proceeds and the app quits.
   bool closeToTray = true;
 
+  /// Set by the shell: starts the floating 20-second micro-break from the
+  /// tray menu, surfacing the window first so the card is visible.
+  void Function()? onStartMicroBreak;
+
   Future<void> initialize() async {
     if (_initialized) return;
     final window = WindowManager.instance.getCurrent();
@@ -33,11 +37,22 @@ class DesktopRuntime {
       'Open ClearView',
       MenuItemType.normal,
     );
+    final microItem = MenuItem.createWithLabelAndType(
+      '开始 20 秒微休息',
+      MenuItemType.normal,
+    );
     final exitItem = MenuItem.createWithLabelAndType(
       'Quit',
       MenuItemType.normal,
     );
-    if (showItem == null || exitItem == null) return;
+    if (showItem == null || microItem == null || exitItem == null) return;
+
+    microItem.addListener((event) {
+      if (event is MenuItemClickedEvent) {
+        window.show();
+        onStartMicroBreak?.call();
+      }
+    });
 
     showItem.addListener((event) {
       if (event is MenuItemClickedEvent) window.show();
@@ -50,6 +65,7 @@ class DesktopRuntime {
     });
 
     menu.addItem(showItem);
+    menu.addItem(microItem);
     menu.addSeparator();
     menu.addItem(exitItem);
     tray.setContextMenu(menu);

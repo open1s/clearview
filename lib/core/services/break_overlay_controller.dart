@@ -41,6 +41,7 @@ class BreakOverlayController {
   final OverlayWindow? _window;
   bool _active = false;
   bool _wasFullscreen = false;
+  bool _wasAlwaysOnTop = false;
 
   bool get isActive => _active;
 
@@ -49,13 +50,18 @@ class BreakOverlayController {
     if (window == null || _active) return;
     try {
       _wasFullscreen = window.isFullscreen;
+      _wasAlwaysOnTop = window.alwaysOnTop;
       window.alwaysOnTop = true;
       window.isFullscreen = true;
       _active = true;
     } catch (_) {
       // Overlay is an enhancement; a windowing failure must not break the
-      // break session itself.
+      // break session itself, but partially applied window state is restored.
       _active = false;
+      try {
+        window.alwaysOnTop = _wasAlwaysOnTop;
+        window.isFullscreen = _wasFullscreen;
+      } catch (_) {}
     }
   }
 
@@ -65,10 +71,8 @@ class BreakOverlayController {
     final window = _window;
     if (window == null) return;
     try {
-      if (!_wasFullscreen) {
-        window.isFullscreen = false;
-        window.alwaysOnTop = false;
-      }
+      window.alwaysOnTop = _wasAlwaysOnTop;
+      window.isFullscreen = _wasFullscreen;
     } catch (_) {
       // Best-effort restore; the window manager keeps its own state.
     }

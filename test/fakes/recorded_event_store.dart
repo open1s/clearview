@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clearview/app.dart';
 import 'package:clearview/core/models/usage_event.dart';
+import 'package:clearview/core/platform/desktop_platform.dart';
 import 'package:clearview/core/services/usage_event_store.dart';
 
 /// In-memory stand-in for the sqlite store: sqflite_common_ffi hangs inside
@@ -41,10 +42,42 @@ class RecordedEventStore implements UsageEventStore {
   Future<void> close() async {}
 }
 
-Future<void> pumpShell(WidgetTester tester, {UsageEventStore? eventStore}) async {
+/// Desktop platform whose OS answers idle time; everything else is unsupported.
+class IdleReportingPlatform implements DesktopPlatform {
+  IdleReportingPlatform({this.idle = Duration.zero});
+
+  Duration? idle;
+
+  @override
+  Future<bool> get isSupported async => true;
+
+  @override
+  Future<Duration?> systemIdleTime() async => idle;
+
+  @override
+  Future<bool> isFullscreenAppActive() async => false;
+
+  @override
+  Future<bool> showNotification({required String title, required String body}) async => false;
+
+  @override
+  Future<void> setLaunchAtLogin(bool enabled) async {}
+
+  @override
+  Future<void> setTrayVisible(bool visible) async {}
+}
+
+Future<void> pumpShell(
+  WidgetTester tester, {
+  UsageEventStore? eventStore,
+  DesktopPlatform? platform,
+}) async {
   tester.view.physicalSize = const Size(1440, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(ClearViewApp(usageEventStore: eventStore));
+  await tester.pumpWidget(ClearViewApp(
+    usageEventStore: eventStore,
+    platform: platform ?? const UnsupportedDesktopPlatform(),
+  ));
 }

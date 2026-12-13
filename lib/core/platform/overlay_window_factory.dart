@@ -63,6 +63,13 @@ class NativeOverlayWindowFactory implements OverlayWindowFactory {
       label = Label.create('休息一下 · 看向远处');
       button = Button.create('跳过休息');
       if (root == null || label == null || button == null) {
+        _cleanup(
+          window: window,
+          root: root,
+          label: label,
+          button: button,
+          buttonListenerId: buttonListenerId,
+        );
         return null;
       }
       root.backgroundColor = _backgroundColor;
@@ -87,6 +94,13 @@ class NativeOverlayWindowFactory implements OverlayWindowFactory {
       // the overlay content is attached as its subview.
       final contentView = window.contentView;
       if (contentView == null) {
+        _cleanup(
+          window: window,
+          root: root,
+          label: label,
+          button: button,
+          buttonListenerId: buttonListenerId,
+        );
         return null;
       }
       contentView.addSubview(root);

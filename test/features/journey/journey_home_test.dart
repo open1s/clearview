@@ -45,7 +45,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('现在没有需要提醒的事。'), findsOneWidget);
-      expect(find.text('浏览引导库'), findsOneWidget);
+      expect(find.text('浏览训练库'), findsOneWidget);
       expect(find.text('开始'), findsNothing);
     });
 
@@ -110,10 +110,10 @@ void main() {
       await pumpShell(tester);
       await tester.pump();
 
-      await tester.tap(find.text('统计').last);
+      await tester.tap(find.text('训练记录').last);
       await tester.pump();
-      expect(find.text('仅展示实际记录的 ClearView 引导事件，不推测整个系统的屏幕使用时间。'), findsOneWidget);
-      expect(find.text('本地事件存储未连接，统计数据不可用。'), findsOneWidget);
+      expect(find.text('这里只记录你在 ClearView 完成的训练；不评估视力，也不推测整体屏幕使用时间。'), findsOneWidget);
+      expect(find.text('本地事件存储未连接，训练记录不可用。'), findsOneWidget);
 
       await tester.tap(find.text('设置').last);
       await tester.pump();
@@ -153,6 +153,28 @@ void main() {
       expect(find.text('恢复默认设置？'), findsNothing);
     });
 
+    testWidgets('usage figures appear only when the OS reports idle time',
+        (tester) async {
+      await pumpShell(tester, eventStore: RecordedEventStore());
+      await tester.pump();
+      expect(find.textContaining('今日已使用电脑'), findsNothing);
+      expect(find.text('本地记录 · 未连接系统活动监测'), findsOneWidget);
+    });
+
+    testWidgets('active use is counted from idle readings and shown honestly',
+        (tester) async {
+      final platform = IdleReportingPlatform();
+      await pumpShell(tester, eventStore: RecordedEventStore(), platform: platform);
+      await tester.pump();
+      // First poll: the OS answered, so monitoring is reported.
+      expect(find.text('本地记录 · 使用时间监测中'), findsOneWidget);
+      expect(find.textContaining('今日已使用电脑'), findsOneWidget);
+
+      // Two active polls five seconds apart credit use time.
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.textContaining('连续使用'), findsOneWidget);
+    });
+
     testWidgets('statistics count only completions, never guidance signals', (tester) async {
       final store = RecordedEventStore(seed: [
         UsageEvent(
@@ -179,12 +201,16 @@ void main() {
       await pumpShell(tester, eventStore: store);
       await tester.pump();
 
-      await tester.tap(find.text('统计').last);
+      await tester.tap(find.text('训练记录').last);
       await tester.pump();
       await tester.pump(); // let the FutureBuilder's query resolve
-      expect(find.text('完成引导'), findsOneWidget);
-      expect(find.text('1 次'), findsNWidgets(3)); // 引导 + 休息 + the one day row
-      expect(find.text('完成休息'), findsOneWidget);
+      expect(find.text('完成会话'), findsOneWidget);
+      expect(find.text('1 分钟'), findsOneWidget); // 累计参与时长
+      // The single completion shows as the summary metric and today's chart row.
+      expect(find.text('1 次'), findsNWidgets(2));
+      // FR-06: offered/deferred signals never inflate the completion counts.
+      expect(find.text('5 次'), findsNothing);
+      expect(find.text('远眺休息'), findsNWidgets(2)); // breakdown + recent list
     });
   });
 }

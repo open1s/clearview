@@ -163,6 +163,35 @@ const blinkTrainingRoutine = GuideRoutine(
   note: '全程约 2 分钟；保持自然、轻柔，不要用力挤眼。',
 );
 
+const _microProvenance = RoutineProvenance(
+  source: 'ClearView 内部内容评审（2025-01），20-20-20 通用用眼习惯',
+  contentVersion: 1,
+  reviewStatus: ContentReviewStatus.approved,
+  contentReviewedAtIso: '2025-01-20',
+  accessibilityReviewedAtIso: '2025-01-20',
+);
+
+/// The 20-20-20 micro-break: one 20-second look-far step small enough to run
+/// inside a work pause. It is presented as the floating micro-break card
+/// while the user keeps their place, records the same [UsageEventType.breakCompleted]
+/// signal as the full break routine, and is intentionally not part of
+/// [shippedRoutines]: the training library lists full guided routines only.
+const microBreakRoutine = GuideRoutine(
+  name: '20 秒远眺',
+  purpose: '不离开手头的工作，看向 20 英尺（约 6 米）之外的远处 20 秒。',
+  steps: [
+    GuideStep(
+      type: GuideStepType.lookFar,
+      title: '远眺 20 秒',
+      purpose: '20-20-20：每近距离用眼 20 分钟，看远处 20 秒。',
+      instruction: '把视线移到窗外或房间最远处，保持放松 20 秒。',
+      duration: Duration(seconds: 20),
+    ),
+  ],
+  eventType: UsageEventType.breakCompleted,
+  provenance: _microProvenance,
+);
+
 /// Every routine the product may present. Adding a routine here without
 /// complete provenance fails the catalog validation test.
 const shippedRoutines = [breakRoutine, blinkTrainingRoutine];

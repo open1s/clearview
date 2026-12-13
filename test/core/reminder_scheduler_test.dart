@@ -153,6 +153,22 @@ void main() {
     });
   });
 
+  test('reanchor pushes pending reminders a full interval from now', () {
+    fakeAsync((async) {
+      final fired = <ReminderKind>[];
+      final scheduler = openScheduler(fired);
+      async.elapse(const Duration(minutes: 4));
+
+      scheduler.reanchor();
+      async.elapse(const Duration(minutes: 4, seconds: 59));
+      expect(fired, isEmpty);
+
+      async.elapse(const Duration(seconds: 1));
+      expect(fired, [ReminderKind.breakReminder]);
+      scheduler.dispose();
+    });
+  });
+
   test('dispose cancels pending reminders and rejects further use', () {
     fakeAsync((async) {
       final fired = <ReminderKind>[];

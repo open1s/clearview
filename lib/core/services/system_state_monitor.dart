@@ -15,6 +15,7 @@ class SystemStateMonitor {
     required DesktopPlatform platform,
     required void Function(bool fullscreen) onFullscreenChanged,
     required void Function(bool away) onAwayChanged,
+    this.onIdleSampled,
     this.pollInterval = const Duration(seconds: 5),
     this.idleThreshold = const Duration(minutes: 2),
   })  : _platform = platform,
@@ -24,6 +25,10 @@ class SystemStateMonitor {
   final DesktopPlatform _platform;
   final void Function(bool fullscreen) _onFullscreenChanged;
   final void Function(bool away) _onAwayChanged;
+
+  /// Every idle poll, including `null` when the OS did not answer, so usage
+  /// time can be accumulated from the same readings that drive away state.
+  final void Function(Duration? idle)? onIdleSampled;
   final Duration pollInterval;
   final Duration idleThreshold;
 
@@ -66,7 +71,9 @@ class SystemStateMonitor {
     }
     try {
       final idle = await _platform.systemIdleTime();
-      if (_disposed || _timer == null || idle == null) return;
+      if (_disposed || _timer == null) return;
+      onIdleSampled?.call(idle);
+      if (idle == null) return;
       final away = idle >= idleThreshold;
       if (away != _away) {
         _away = away;
@@ -74,6 +81,7 @@ class SystemStateMonitor {
       }
     } catch (_) {
       // Same conservative fallback for idle detection.
+      if (!_disposed && _timer != null) onIdleSampled?.call(null);
     }
   }
 }

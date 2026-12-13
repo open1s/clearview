@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 import 'package:nativeapi/nativeapi.dart' show NotificationManager;
 
@@ -64,7 +65,22 @@ class NativeDesktopPlatform implements DesktopPlatform {
   @override
   Future<bool> isFullscreenAppActive() async => false;
 
-  // No idle-time API in nativeapi; null is the documented "unknown" state.
+  static const _usageChannel = MethodChannel('clearview/usage');
+
+  /// Seconds since the last keyboard/mouse input, reported by the runner:
+  /// CGEventSource on macOS, GetLastInputInfo on Windows. Any failure, or a
+  /// missing runner channel, returns null (the documented "unknown" state)
+  /// instead of claiming zero idle.
   @override
-  Future<Duration?> systemIdleTime() async => null;
+  Future<Duration?> systemIdleTime() async {
+    try {
+      final seconds = await _usageChannel.invokeMethod<num>('systemIdleTime');
+      if (seconds == null || !seconds.isFinite || seconds < 0) return null;
+      return Duration(milliseconds: (seconds * 1000).round());
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 }

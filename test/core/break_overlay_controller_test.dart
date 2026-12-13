@@ -76,5 +76,16 @@ void main() {
     await controller.start();
     await controller.end();
     expect(window.fullscreen, isTrue);
+    expect(window.alwaysOnTop, isFalse);
+  });
+
+  test('end restores an always-on-top window to its previous state', () async {
+    final window = _FakeWindow()..onTop = true;
+    final controller = BreakOverlayController(window: window);
+
+    await controller.start();
+    await controller.end();
+    expect(window.alwaysOnTop, isTrue);
+    expect(window.fullscreen, isFalse);
   });
 }

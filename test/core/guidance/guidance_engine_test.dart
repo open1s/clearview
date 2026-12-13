@@ -33,6 +33,46 @@ void main() {
       expect(decision.code, GuidanceReasonCode.recentBreak);
     });
 
+    test('measured continuous use reaching the interval is due', () {
+      final decision = engine().evaluate(
+        settings: const ClearViewSettings(breakIntervalMinutes: 10),
+        recentEvents: const [],
+        activeUse: const Duration(minutes: 12),
+      );
+      expect(decision.recommendation!.routine, same(breakRoutine));
+      expect(decision.reason, '已连续使用约 12 分钟');
+      expect(decision.code, GuidanceReasonCode.activeUseDue);
+    });
+
+    test('measured use below the interval: explicit none even if the last '
+        'break was long ago (away time is rest)', () {
+      final decision = engine().evaluate(
+        settings: const ClearViewSettings(breakIntervalMinutes: 10),
+        recentEvents: [breakAt(base.subtract(const Duration(hours: 3)))],
+        activeUse: const Duration(minutes: 3),
+      );
+      expect(decision.hasRecommendation, isFalse);
+      expect(decision.code, GuidanceReasonCode.recentBreak);
+    });
+
+    test('measured use with no recorded break yet keeps the schedule-based '
+        'standing suggestion until the interval is reached', () {
+      final below = engine().evaluate(
+        settings: const ClearViewSettings(breakIntervalMinutes: 10),
+        recentEvents: const [],
+        activeUse: const Duration(minutes: 4),
+      );
+      expect(below.code, GuidanceReasonCode.scheduleOnly);
+      expect(below.reason, '按你的休息计划');
+
+      final reached = engine().evaluate(
+        settings: const ClearViewSettings(breakIntervalMinutes: 10),
+        recentEvents: const [],
+        activeUse: const Duration(minutes: 10),
+      );
+      expect(reached.code, GuidanceReasonCode.activeUseDue);
+    });
+
     test('break older than the interval: real elapsed minutes as reason', () {
       final decision = engine().evaluate(
         settings: const ClearViewSettings(breakIntervalMinutes: 10),

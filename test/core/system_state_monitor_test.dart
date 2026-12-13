@@ -128,6 +128,34 @@ void main() {
     });
   });
 
+  test('forwards every idle sample, including unknown ones', () {
+    fakeAsync((async) {
+      final platform = _FakePlatform(idle: const Duration(seconds: 3));
+      final samples = <Duration?>[];
+      final monitor = SystemStateMonitor(
+        platform: platform,
+        onFullscreenChanged: (_) {},
+        onAwayChanged: (_) {},
+        onIdleSampled: samples.add,
+        pollInterval: const Duration(seconds: 5),
+      )..start();
+
+      async.elapse(const Duration(seconds: 5));
+      expect(samples, isNotEmpty);
+      expect(samples.last, const Duration(seconds: 3));
+
+      platform.idle = null;
+      async.elapse(const Duration(seconds: 5));
+      expect(samples.last, isNull);
+
+      platform.idleThrows = true;
+      async.elapse(const Duration(seconds: 5));
+      expect(samples.last, isNull);
+
+      monitor.dispose();
+    });
+  });
+
   test('stop halts polling; dispose rejects restart', () {
     fakeAsync((async) {
       final platform = _FakePlatform(fullscreen: true);

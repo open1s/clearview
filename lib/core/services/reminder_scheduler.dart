@@ -77,6 +77,14 @@ class ReminderScheduler {
     _scheduleBoth();
   }
 
+  /// Re-anchors pending reminders to a full interval from now. Used after a
+  /// sleep/resume gap so a stale timer cannot fire the instant the machine
+  /// wakes.
+  void reanchor() {
+    if (_disposed) throw StateError('ReminderScheduler has been disposed.');
+    _rescheduleFromNow();
+  }
+
   void dispose() {
     _disposed = true;
     _blinkTimer?.cancel();

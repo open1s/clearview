@@ -7,6 +7,9 @@ enum GuidanceReasonCode {
   /// A break is due: real elapsed time since the last recorded break.
   breakDue,
 
+  /// A break is due: OS-measured continuous computer use reached the interval.
+  activeUseDue,
+
   /// No break signal exists yet, so the reason is honestly schedule-based.
   scheduleOnly,
 
@@ -138,15 +141,21 @@ class GuidanceEngine {
   /// Pure with respect to events and settings: state changes only through the
   /// note* methods, so the same inputs and state always yield the same
   /// decision (deterministic reasons for FR-02 testing).
+  ///
+  /// [activeUse] is OS-measured continuous computer use when the platform can
+  /// report it. When present it replaces wall-clock time since the last
+  /// recorded break as the due signal: away time is rest, so it never counts
+  /// toward the interval. Null keeps the schedule-based reasoning.
   GuidanceDecision evaluate({
     required ClearViewSettings settings,
     required List<UsageEvent> recentEvents,
+    Duration? activeUse,
   }) {
     final now = _clock();
     if (!autoGuideEnabled) {
       return const GuidanceDecision(
         code: GuidanceReasonCode.autoGuideDisabled,
-        reason: '主动引导已关闭；你可以随时从引导库开始。',
+        reason: '主动引导已关闭；你可以随时从训练库开始。',
       );
     }
     if (quietHours.isActive(now)) {
@@ -175,6 +184,34 @@ class GuidanceEngine {
       return const GuidanceDecision(
         code: GuidanceReasonCode.dismissed,
         reason: '你选择了今天不用；有新的休息记录后会再建议。',
+      );
+    }
+
+    if (activeUse != null) {
+      final interval = Duration(minutes: settings.breakIntervalMinutes);
+      if (activeUse >= interval) {
+        return _withOfferState(
+          now,
+          lastBreak,
+          GuidanceRecommendation(
+            routine: breakRoutine,
+            reason: '已连续使用约 ${activeUse.inMinutes} 分钟',
+          ),
+          GuidanceReasonCode.activeUseDue,
+        );
+      }
+      if (lastBreak == null) {
+        return _withOfferState(
+          now,
+          lastBreak,
+          const GuidanceRecommendation(routine: breakRoutine, reason: '按你的休息计划'),
+          GuidanceReasonCode.scheduleOnly,
+        );
+      }
+      return GuidanceDecision(
+        code: GuidanceReasonCode.recentBreak,
+        reason: '连续使用还没到休息间隔。',
+        situationKey: lastBreak,
       );
     }
 

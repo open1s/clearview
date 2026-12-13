@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Calm clinical-soft palette from docs/ux-guide.md §2.2. Light is the
-/// default theme; dark resolves from the OS setting via `ThemeMode.system`,
-/// which keeps [of] and `Theme.of(context).brightness` consistent.
-/// Widgets must not hardcode these hex values — resolve through [of].
+/// Cinematic optometry palette (deep navy, luminous cyan and violet accents).
+/// Light is the default look; dark resolves from the OS setting via
+/// `ThemeMode.system`, which keeps [of] and `Theme.of(context).brightness`
+/// consistent. Widgets must not hardcode these hex values — resolve through
+/// [of].
 class CvPalette {
   const CvPalette({
     required this.background,
@@ -21,6 +22,14 @@ class CvPalette {
     required this.warning,
     required this.danger,
     required this.focusRing,
+    required this.accentAlt,
+    required this.glass,
+    required this.glassBorder,
+    required this.sceneTop,
+    required this.sceneMid,
+    required this.sceneBottom,
+    required this.sceneRidge,
+    required this.sceneLake,
   });
 
   final Color background;
@@ -43,40 +52,72 @@ class CvPalette {
   /// 2 px keyboard focus outline color.
   final Color focusRing;
 
+  /// Secondary luminous accent (violet) used alongside [accent] in gradients.
+  final Color accentAlt;
+
+  /// Tinted glass base for translucent panels.
+  final Color glass;
+
+  /// Border colour for glass panels; widgets apply their own alpha.
+  final Color glassBorder;
+
+  /// Background scenery layers, top to horizon and water.
+  final Color sceneTop;
+  final Color sceneMid;
+  final Color sceneBottom;
+  final Color sceneRidge;
+  final Color sceneLake;
+
   static const light = CvPalette(
-    background: Color(0xFFF6F9FB),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFEEF3F6),
-    ink: Color(0xFF16323F),
-    muted: Color(0xFF475569),
-    faint: Color(0xFF64748B),
-    border: Color(0xFFDDE5EB),
-    accent: Color(0xFF0E7490),
-    onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0xFFE0F2F7),
-    success: Color(0xFF047857),
-    successSoft: Color(0xFFE7F6EF),
-    warning: Color(0xFFB45309),
-    danger: Color(0xFFB91C1C),
-    focusRing: Color(0xFF0E7490),
+    background: Color(0xFF060917),
+    surface: Color(0xFF0E1633),
+    surfaceAlt: Color(0xFF17234C),
+    ink: Color(0xFFF2F6FF),
+    muted: Color(0xFFB4C2E6),
+    faint: Color(0xFF8090BC),
+    border: Color(0xFF2A3A6E),
+    accent: Color(0xFF6FE7F2),
+    onAccent: Color(0xFF062026),
+    accentSoft: Color(0xFF143B54),
+    success: Color(0xFF5EEAD4),
+    successSoft: Color(0xFF123D3F),
+    warning: Color(0xFFFBBF24),
+    danger: Color(0xFFFB7185),
+    focusRing: Color(0xFF9BF1F8),
+    accentAlt: Color(0xFF8B7CFF),
+    glass: Color(0xFF101A3C),
+    glassBorder: Color(0xFFB8CCFF),
+    sceneTop: Color(0xFF050817),
+    sceneMid: Color(0xFF0E1842),
+    sceneBottom: Color(0xFF231A56),
+    sceneRidge: Color(0xFF101A48),
+    sceneLake: Color(0xFF0A1745),
   );
 
   static const dark = CvPalette(
-    background: Color(0xFF0C141A),
-    surface: Color(0xFF132029),
-    surfaceAlt: Color(0xFF1A2B36),
-    ink: Color(0xFFE8EEF2),
-    muted: Color(0xFFA8B8C4),
-    faint: Color(0xFF8296A3),
-    border: Color(0xFF24363F),
-    accent: Color(0xFF3ECFDF),
-    onAccent: Color(0xFF06222A),
-    accentSoft: Color(0xFF123B44),
-    success: Color(0xFF4ADE80),
-    successSoft: Color(0xFF12331F),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    focusRing: Color(0xFF3ECFDF),
+    background: Color(0xFF030511),
+    surface: Color(0xFF080D22),
+    surfaceAlt: Color(0xFF111A3A),
+    ink: Color(0xFFEEF3FF),
+    muted: Color(0xFFA9B8DF),
+    faint: Color(0xFF7282AF),
+    border: Color(0xFF1F2C58),
+    accent: Color(0xFF5FE0EE),
+    onAccent: Color(0xFF041B21),
+    accentSoft: Color(0xFF103048),
+    success: Color(0xFF4FE3CE),
+    successSoft: Color(0xFF0D3336),
+    warning: Color(0xFFF7B955),
+    danger: Color(0xFFF8718A),
+    focusRing: Color(0xFF8AEDF7),
+    accentAlt: Color(0xFF7A6BFF),
+    glass: Color(0xFF090F28),
+    glassBorder: Color(0xFFA9BEFF),
+    sceneTop: Color(0xFF02040E),
+    sceneMid: Color(0xFF080E2A),
+    sceneBottom: Color(0xFF171142),
+    sceneRidge: Color(0xFF0A1234),
+    sceneLake: Color(0xFF050D2B),
   );
 
   static CvPalette of(BuildContext context) =>
@@ -101,7 +142,7 @@ class CvTokens {
 /// dialogs, navigation bars, snackbars) follow the same palette the custom
 /// widgets resolve through [CvPalette.of].
 class ClearViewTheme {
-  static ThemeData light() => _build(CvPalette.light, Brightness.light);
+  static ThemeData light() => _build(CvPalette.light, Brightness.dark);
 
   static ThemeData dark() => _build(CvPalette.dark, Brightness.dark);
 
@@ -112,7 +153,7 @@ class ClearViewTheme {
     ).copyWith(
       primary: p.accent,
       onPrimary: p.onAccent,
-      secondary: p.accent,
+      secondary: p.accentAlt,
       surface: p.surface,
       onSurface: p.ink,
       surfaceContainerHighest: p.surfaceAlt,
@@ -127,7 +168,7 @@ class ClearViewTheme {
       scaffoldBackgroundColor: p.background,
       canvasColor: p.background,
       cardTheme: CardThemeData(
-        color: p.surface,
+        color: p.glass,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -139,10 +180,52 @@ class ClearViewTheme {
         activeTrackColor: p.accent,
         inactiveTrackColor: p.surfaceAlt,
         thumbColor: p.accent,
-        overlayColor: p.accent.withValues(alpha: 0.14),
+        overlayColor: p.accent.withValues(alpha: 0.16),
+        valueIndicatorColor: p.surfaceAlt,
+        valueIndicatorTextStyle: TextStyle(color: p.ink),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? p.accent.withValues(alpha: 0.22)
+                : p.glass.withValues(alpha: 0.5),
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? p.accent : p.muted,
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: p.border)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(CvTokens.radiusControl),
+            ),
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: p.accent,
+          foregroundColor: p.onAccent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CvTokens.radiusControl),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: p.ink,
+          side: BorderSide(color: p.glassBorder.withValues(alpha: 0.28)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CvTokens.radiusControl),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: p.accent),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: p.surface,
+        backgroundColor: p.surfaceAlt,
         contentTextStyle: TextStyle(color: p.ink),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
@@ -151,9 +234,15 @@ class ClearViewTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.glassBorder.withValues(alpha: 0.18)),
         ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.surface,
+        modalBackgroundColor: p.surface,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: p.surface,

@@ -20,7 +20,7 @@ Derived directly from `docs/requirements.md` §1–§2 and `AGENTS.md`. Every sc
 2. **Routine over countdown.** A countdown is a property of one step inside a routine. No screen is organized around a big timer number as the main content.
 3. **User control, always visible.** Pause, skip, defer, and stop are first-class, always-reachable controls in every active state — not buried in menus. There is no state the user cannot leave in one click.
 4. **Calm, non-alarmist language.** Short sentences, plain words, no exclamation marks, no guilt ("你忽略了 3 次提醒" is banned). Missing a session is never framed as failure.
-5. **No fabricated health data.** The UI shows only what ClearView actually recorded (completed/deferred/skipped routines). No fatigue scores, blink rates, "eye health" percentages, or whole-system screen time. Every metric carries a source line.
+5. **No fabricated health data.** The UI shows only what ClearView actually recorded (completed/deferred/skipped routines) and, when the OS reports idle time, active computer-use time measured from keyboard/mouse activity (labeled as such). No fatigue scores, blink rates, "eye health" percentages, or attention/gaze inferences. Every metric carries a source line.
 6. **No focus stealing.** Prompts are non-blocking banners or notifications; the routine player runs inside the app window the user chose to open. Fullscreen overlay only with explicit prior opt-in, always with a visible skip.
 7. **Explain the why.** Every recommendation shows its reason in one line ("你已连续使用约 25 分钟" — schedule/signal-based, honestly labeled). When the reason is only schedule-based, say so.
 8. **One accent, locked.** One accent color carries all primary actions, active states, and progress across every screen. Neutrals do the rest (ui-taste anti-slop law).
@@ -216,7 +216,8 @@ Skipping anything is allowed and never re-prompted aggressively.
 
 - **In-app banner** (reminder while app is open): top of content area, `accentSoft` fill, accent left edge 3 px, one-line reason + action ("开始休息") + "稍后" + close icon. Auto-dismisses after 60 s; never modal; never steals focus.
 - **OS notification:** title "ClearView", body = the same one-line reason + action phrasing; deep-links to the Guided Journey. No sounds by default in 柔和 mode.
-- **Tray menu:** 打开 ClearView / 稍后提醒 (5/15/30 分钟) / 退出. Tray icon is monochrome, adapts to menu bar/taskbar theme.
+- **Micro-break card (seamless rest):** a compact 344 px card docked bottom-right over the current screen with a slim ring countdown, one line of purpose ("看向远处，松开下巴"), 「开始 20 秒」 and 「稍后 5 分钟」. It never blocks work: no window is focused or covered. Reaching the tray item 「开始 20 秒微休息」 starts it straight away; completion records a break that resets the continuous-use stretch. The completed recap offers 「接着忙」 and 「来一次远眺」 without auto-starting a routine.
+- **Tray menu:** 打开 ClearView / 开始 20 秒微休息 (starts the last session immediately) / 稍后提醒 (5/15/30 分钟) / 退出. Tray icon is monochrome, adapts to menu bar/taskbar theme.
 
 ---
 
@@ -295,7 +296,7 @@ Composed, never a lone icon: small outline illustration (24–48 px, `faint`) + 
 - Don't use medical framing: no "治疗/预防/缓解干眼症", no "睫状肌训练", no clinical claims, no "20-20-20 法则" presented as clinically proven (it may appear as a named habit convention only with reviewed content metadata).
 - Don't prescribe fixed blink rates or durations as medically required — present them as product defaults the user can change.
 - Don't include eye-pressing/rubbing, forced rapid blinking, staring contests, or any painful movement in any routine or illustration.
-- Don't show fatigue scores, "eye health" percentages, blink-rate measurements, or whole-system screen time.
+- Don't show fatigue scores, "eye health" percentages, blink-rate measurements, per-app usage of other applications, or usage figures when the OS idle signal is unavailable.
 - Don't guilt: no streak-loss messages, no "你已经 X 天没有休息", no red badges for missed sessions.
 - Don't steal focus: no modal prompts, no auto-opened fullscreen overlay, no window grab — ever.
 - Don't make the countdown the hero of any screen.

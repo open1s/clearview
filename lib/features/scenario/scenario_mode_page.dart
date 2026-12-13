@@ -20,7 +20,15 @@ enum ImmersiveScene {
 }
 
 class ScenarioModePage extends StatefulWidget {
-  const ScenarioModePage({super.key});
+  const ScenarioModePage({super.key, this.onCompleted, this.onSessionActiveChanged});
+
+  /// Fired once when a countdown reaches zero, with the time actually spent
+  /// running it; pausing, resetting or leaving early never fires it.
+  final void Function(Duration elapsed)? onCompleted;
+
+  /// Reports whether a countdown is running so the shell can hold reminders
+  /// while the user rests, the same rule a guided routine follows.
+  final ValueChanged<bool>? onSessionActiveChanged;
 
   @override
   State<ScenarioModePage> createState() => _ScenarioModePageState();
@@ -43,22 +51,28 @@ class _ScenarioModePageState extends State<ScenarioModePage> with SingleTickerPr
       onTick: (value) {
         if (mounted) setState(() => _remaining = value);
       },
-      onComplete: () {
-        if (mounted) {
-          setState(() {
-            _completed = true;
-            _started = false;
-          });
-        }
-      },
+      onComplete: _onComplete,
     );
   }
 
   @override
   void dispose() {
+    widget.onSessionActiveChanged?.call(false);
     _timer.dispose();
     _ambient.dispose();
     super.dispose();
+  }
+
+  void _onComplete() {
+    if (!mounted) return;
+    setState(() {
+      _completed = true;
+      _started = false;
+    });
+    widget.onSessionActiveChanged?.call(false);
+    // The countdown always runs the full chosen duration, so that is the
+    // time actually spent.
+    widget.onCompleted?.call(Duration(seconds: _durationSeconds));
   }
 
   String get _time {
@@ -86,11 +100,13 @@ class _ScenarioModePageState extends State<ScenarioModePage> with SingleTickerPr
     }
     setState(() => _started = true);
     _timer.start(_remaining);
+    widget.onSessionActiveChanged?.call(true);
   }
 
   void _pause() {
     _timer.pause();
     setState(() => _started = false);
+    widget.onSessionActiveChanged?.call(false);
   }
 
   void _reset() {
@@ -100,6 +116,7 @@ class _ScenarioModePageState extends State<ScenarioModePage> with SingleTickerPr
       _started = false;
       _completed = false;
     });
+    widget.onSessionActiveChanged?.call(false);
   }
 
   @override

@@ -144,9 +144,45 @@ void main() {
     expect(controller.isActive, isTrue);
 
     await tester.pump(const Duration(seconds: 60));
-    expect(find.text('完成了 4 步中的 4 步。'), findsOneWidget);
+    expect(find.textContaining('已完成 4/4 步'), findsOneWidget);
     expect(controller.isActive, isFalse);
     expect(factory.handles[2]!.closeCount, 1);
     expect(store.events.map((e) => e.type), [UsageEventType.breakCompleted]);
+  });
+
+  testWidgets('swapping the overlay controller mid-session moves the overlays',
+      (tester) async {
+    final first = MultiDisplayOverlayController(
+      topology: _FakeTopology([_display(2)]),
+      factory: _FakeFactory(),
+    );
+    final secondTopology = _FakeTopology([_display(2)]);
+    final secondFactory = _FakeFactory();
+    final second = MultiDisplayOverlayController(
+      topology: secondTopology,
+      factory: secondFactory,
+    );
+
+    Widget build(MultiDisplayOverlayController overlay) => MaterialApp(
+          home: RoutinePlayerPage(
+            routine: breakRoutine,
+            eventStore: RecordedEventStore(),
+            multiDisplayOverlay: overlay,
+          ),
+        );
+
+    await tester.pumpWidget(build(first));
+    await tester.pump();
+    await tester.tap(find.text('开始'));
+    await tester.pump();
+    expect(first.isActive, isTrue);
+
+    await tester.pumpWidget(build(second));
+    await tester.pump();
+
+    expect(first.isActive, isFalse);
+    expect(second.isActive, isTrue);
+    expect(second.coveredDisplayIds, {2});
+    expect(secondTopology.listeners, hasLength(1));
   });
 }

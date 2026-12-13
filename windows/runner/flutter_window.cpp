@@ -1,5 +1,7 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -25,6 +27,31 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+
+  usage_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "clearview/usage",
+          &flutter::StandardMethodCodec::GetInstance());
+  usage_channel_->SetMethodCallHandler(
+      [](const flutter::MethodCall<flutter::EncodableValue>& call,
+         std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+             result) {
+        if (call.method_name() != "systemIdleTime") {
+          result->NotImplemented();
+          return;
+        }
+        LASTINPUTINFO input = {};
+        input.cbSize = sizeof(LASTINPUTINFO);
+        if (!GetLastInputInfo(&input)) {
+          // "Unknown" is reported as null, never as zero idle.
+          result->Success(flutter::EncodableValue());
+          return;
+        }
+        const DWORD idle_ms = GetTickCount() - input.dwTime;
+        result->Success(
+            flutter::EncodableValue(static_cast<double>(idle_ms) / 1000.0));
+      });
+
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

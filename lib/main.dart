@@ -7,6 +7,7 @@ import 'app.dart';
 import 'core/platform/desktop_platform.dart';
 import 'core/platform/desktop_runtime.dart';
 import 'core/platform/native_desktop_platform.dart';
+import 'core/services/onboarding_repository.dart';
 import 'core/services/settings_repository.dart';
 import 'core/services/usage_event_store.dart';
 
@@ -28,6 +29,7 @@ Future<void> main() async {
 
   runApp(ClearViewApp(
     settingsRepository: SharedPreferencesSettingsRepository(),
+    onboardingRepository: SharedPreferencesOnboardingRepository(),
     usageEventStore: eventStore,
     platform: platform,
   ));

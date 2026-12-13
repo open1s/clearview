@@ -6,6 +6,14 @@ ClearView is a cross-platform (Windows/macOS) visual-training and eye-care guida
 
 The product serves multiple audiences through explicitly separated training tiers: general visual comfort habits, general visual-skill practice, and professionally governed rehabilitation protocols. These tiers must not be conflated. Read `docs/requirements.md` and `docs/visual-training-platform.md` before product, UX, content, or architecture work.
 
+## use agent-desktop
+
+Use agent-desktop, it is SKILL and mcp tool to operate UI app, when need to check and operate clearview
+
+## Dont Add code comments
+
+Dont allow multiple lines comments， if must add comments， only one line 
+
 ## Read before changing code
 
 1. Read `README.md` for current implementation and development commands.

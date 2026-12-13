@@ -101,6 +101,15 @@ void main() {
       expect(errors, contains('step 1 duration must be positive.'));
     });
 
+    test('the micro-break is a single reviewed 20-second look-far step', () {
+      expect(microBreakRoutine.validate(), isEmpty);
+      expect(microBreakRoutine.provenance.isProductionReady, isTrue);
+      expect(microBreakRoutine.steps, hasLength(1));
+      expect(microBreakRoutine.steps.single.type, GuideStepType.lookFar);
+      expect(microBreakRoutine.totalDuration, const Duration(seconds: 20));
+      expect(microBreakRoutine.eventType, UsageEventType.breakCompleted);
+    });
+
     test('review dates parse from ISO strings', () {
       expect(breakRoutine.provenance.contentReviewedAt, DateTime(2025, 1, 20));
       expect(
