@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/services/session_timer.dart';
 import 'core/models/usage_event.dart';
