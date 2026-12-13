@@ -14,7 +14,7 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 
 ## Not implemented yet
 
-The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings are in-memory only, statistics are prototype data,  Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
+The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings are in-memory only and statistics are prototype data. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
 
 ## Development
 
