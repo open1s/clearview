@@ -38,6 +38,27 @@ jobs:
       - name: Build desktop app
         if: runner.os == 'Windows'
         run: flutter build windows --release
+      - name: Package Windows build artifact
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath clearview-windows-x64.zip -Force
+      - name: Upload Windows build artifact
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearview-windows-x64
+          path: clearview-windows-x64.zip
+          if-no-files-found: error
       - name: Build desktop app
         if: runner.os == 'macOS'
         run: flutter build macos --release
+      - name: Package macOS build artifact
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/clearview.app clearview-macos.zip
+      - name: Upload macOS build artifact
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearview-macos
+          path: clearview-macos.zip
+          if-no-files-found: error
