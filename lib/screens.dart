@@ -53,7 +53,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
             decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: line))),
             child: Row(children: [
               Expanded(child: Text(items[page.index].$2, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: ink))),
-              const Icon(Icons.circle, size: 8, color: Colors.green),
+              const Icon(Icons.circle, size: 8, color: muted),
               const SizedBox(width: 8),
               const Text('原型模式 · 未连接系统监测', style: TextStyle(color: muted, fontSize: 12)),
             ]),
@@ -86,8 +86,8 @@ class _ClearViewShellState extends State<ClearViewShell> {
       onBreak: () => setState(() => page = AppPage.breakGuide),
       onTraining: () => setState(() => page = AppPage.training),
     ),
-    AppPage.breakGuide => const _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', seconds: '20 秒'),
-    AppPage.training => const _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', seconds: '02:00'),
+    AppPage.breakGuide => const _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false),
+    AppPage.training => const _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true),
     AppPage.statistics => const _StatisticsPage(),
     AppPage.settings => _SettingsPage(settings: settings, onChanged: (v) => setState(() => settings = v)),
   };
@@ -196,8 +196,9 @@ class _SettingsPage extends StatelessWidget {
 }
 
 class _InfoPage extends StatefulWidget {
-  const _InfoPage({required this.title, required this.description, required this.seconds});
-  final String title, description, seconds;
+  const _InfoPage({required this.title, required this.description, required this.isTraining});
+  final String title, description;
+  final bool isTraining;
 
   @override
   State<_InfoPage> createState() => _InfoPageState();
@@ -210,7 +211,7 @@ class _InfoPageState extends State<_InfoPage> {
   bool _hasStarted = false;
   bool _completed = false;
 
-  bool get _isTraining => widget.title == '眨眼训练';
+  bool get _isTraining => widget.isTraining;
 
   @override
   void initState() {
@@ -248,18 +249,19 @@ class _InfoPageState extends State<_InfoPage> {
   }
 
   void _startOrResume() {
-    setState(() {
-      if (_completed || _remaining == Duration.zero) {
+    if (_completed || _remaining == Duration.zero) {
+      setState(() {
         _remaining = _duration;
         _completed = false;
-        _timer.start(_duration);
-      } else if (_hasStarted) {
-        _timer.resume();
-      } else {
-        _timer.start(_duration);
-      }
-      _hasStarted = true;
-    });
+        _hasStarted = true;
+      });
+      _timer.start(_duration);
+    } else if (_hasStarted) {
+      _timer.resume();
+    } else {
+      setState(() => _hasStarted = true);
+      _timer.start(_duration);
+    }
   }
 
   void _pause() {
