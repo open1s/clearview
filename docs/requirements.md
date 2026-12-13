@@ -338,3 +338,16 @@ Resolve the repository owner's GitHub Actions billing/spending-limit issue, then
 - Windows and macOS native builds pass for desktop-impacting work.
 - Privacy, safety, and accessibility reviews are complete.
 - README, UX guide, and requirements reflect shipped behavior.
+
+
+## 11. Visual product design baseline
+
+The detailed six-surface visual and interaction specification is maintained in `docs/visual-design-spec.md`. It decomposes the ClearView concept composition into:
+1. Brand/capability header.
+2. Main Visual Training Player.
+3. Training Library.
+4. Training Records and Progress.
+5. Settings Center.
+6. Session Completion.
+
+The Training Player and stimulus canvas have priority over secondary surfaces. The reference image is an art-direction concept, not proof of implementation. The everyday application shell follows the accessible neutral design system in `docs/ux-guide.md`; cinematic dark/blue-violet effects are reserved for brand material and the training canvas. UX stories UX-01–UX-08 are each capped at three working days and must be accepted with visual, interaction, accessibility, and Windows/macOS evidence.

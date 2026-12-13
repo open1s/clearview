@@ -11,8 +11,9 @@ The product serves multiple audiences through explicitly separated training tier
 1. Read `README.md` for current implementation and development commands.
 2. Read `docs/requirements.md` for product scope, release gates, and acceptance criteria.
 3. Read `docs/visual-training-platform.md` for training taxonomy, runtime architecture, protocol contracts, safety gates, and roadmap.
-4. Read `docs/ux-guide.md` for visual design and interaction constraints.
-5. Inspect the existing implementation and tests. Treat repository code and tests as evidence; do not assume documented plans are implemented.
+4. Read `docs/ux-guide.md` for shared accessibility and interaction foundations.
+5. Read `docs/visual-design-spec.md` for the six-surface visual design, layout, interaction, and visual QA requirements.
+6. Inspect the existing implementation and tests. Treat repository code and tests as evidence; do not assume documented plans are implemented.
 
 ## Experience and interaction principles
 
