@@ -45,7 +45,12 @@ class _ScenarioModePageState extends State<ScenarioModePage> with SingleTickerPr
         if (mounted) setState(() => _remaining = value);
       },
       onComplete: () {
-        if (mounted) setState(() => _completed = true);
+        if (mounted) {
+          setState(() {
+            _completed = true;
+            _started = false;
+          });
+        }
       },
     );
   }
