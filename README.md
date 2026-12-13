@@ -6,7 +6,8 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 
 - Five-page Flutter desktop UI: Dashboard, Break Guide, Blink Training, Statistics, and Settings.
 - Light Material 3 theme and responsive desktop/mobile-width navigation.
-- Immutable settings model with product-policy constraints (6–8 blink cues/minute; 5–30 minute break interval).
+- Immutable settings model with runtime validation, versioned JSON serialization, and local SharedPreferences persistence (6–8 blink cues/minute; 5–30 minute break interval).
+- SQLite-backed local completion event log for finished break and blink-training sessions, with weekly aggregates and in-app statistics.
 - Break and blink-training flows use the shared lifecycle-safe countdown service, with start/pause/resume/reset controls and completion state.
 - Automated GitHub Actions validation matrix for Windows and macOS: dependency resolution, analysis, tests, and native desktop release builds.
 - `DesktopPlatform` contract separating UI/domain code from operating-system integration.
@@ -14,7 +15,7 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 
 ## Not implemented yet
 
-The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings are in-memory only and statistics are prototype data. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
+The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings and ClearView completion events are stored locally. Statistics now report only recorded ClearView break/training events; whole-system active screen time, other-app usage, blink-response rates, and longest uninterrupted screen session are not yet measured. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
 
 ## Development
 
@@ -42,4 +43,4 @@ flutter run -d macos
 
 ## Architecture direction
 
-Flutter owns presentation and the initial domain layer. `lib/core/platform/desktop_platform.dart` is the boundary for native desktop capabilities. Platform-specific implementations should be added behind this interface rather than leaking OS APIs into widgets. Persistence and event-based statistics should be introduced as separate services in a later milestone.
+Flutter owns presentation and the initial domain layer. `lib/core/platform/desktop_platform.dart` is the boundary for native desktop capabilities. Platform-specific implementations should be added behind this interface rather than leaking OS APIs into widgets. Settings and event storage are isolated behind repository interfaces. Native desktop monitoring, reminders, and multi-display overlays remain separate platform milestones.
