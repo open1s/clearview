@@ -248,18 +248,19 @@ class _InfoPageState extends State<_InfoPage> {
   }
 
   void _startOrResume() {
-    setState(() {
-      if (_completed || _remaining == Duration.zero) {
+    if (_completed || _remaining == Duration.zero) {
+      setState(() {
         _remaining = _duration;
         _completed = false;
-        _timer.start(_duration);
-      } else if (_hasStarted) {
-        _timer.resume();
-      } else {
-        _timer.start(_duration);
-      }
-      _hasStarted = true;
-    });
+        _hasStarted = true;
+      });
+      _timer.start(_duration);
+    } else if (_hasStarted) {
+      _timer.resume();
+    } else {
+      setState(() => _hasStarted = true);
+      _timer.start(_duration);
+    }
   }
 
   void _pause() {
