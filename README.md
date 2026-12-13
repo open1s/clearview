@@ -4,7 +4,8 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 
 ## Current implementation
 
-- Five-page Flutter desktop UI: Dashboard, Break Guide, Blink Training, Statistics, and Settings.
+- Six-area Flutter desktop UI: Dashboard, Break Guide, Blink Training, Statistics, Settings, and Immersive Scenarios.
+- Immersive Ocean Drift, Forest Breeze, and Cosmic Pause environments with animated native Flutter atmosphere, selectable durations, and a real pause/resume countdown.
 - Light Material 3 theme and responsive desktop/mobile-width navigation.
 - Immutable settings model with product-policy constraints (6–8 blink cues/minute; 5–30 minute break interval).
 - Break and blink-training flows use the shared lifecycle-safe countdown service, with start/pause/resume/reset controls and completion state.
@@ -18,20 +19,22 @@ The platform contract currently has only a safe unsupported fallback. Native sys
 
 ## Development
 
-Requires Flutter stable with Dart 3.4 or newer. The repository keeps the Flutter source compact; generate the native runner projects once after cloning:
+Use FVM with the pinned Flutter 3.50.3 SDK (`.fvmrc`). Install FVM and Xcode on macOS, or Visual Studio with the Desktop development with C++ workload on Windows. The repository keeps the Flutter source compact; generate the native runner projects once after cloning:
 
 ```sh
-flutter create --platforms=windows,macos .
-flutter pub get
-flutter analyze
-flutter test
-flutter run -d macos
+fvm install 3.50.3
+fvm use 3.50.3
+fvm flutter create --platforms=windows,macos .
+fvm flutter pub get
+fvm flutter analyze
+fvm flutter test
+fvm flutter run -d macos
 # On Windows: flutter run -d windows
 ```
 
 ## Continuous integration
 
-`.github/workflows/flutter-ci.yml` runs on pushes to `main` and `feature/**`, pull requests, and manual dispatch. It validates on macOS and Windows, generates both desktop runner projects, runs analysis and tests, and builds the native app for the runner OS. A green workflow is required before treating a change as verified.
+`.github/workflows/flutter-ci.yml` runs on pushes to `main` and `feature/**`, pull requests, and manual dispatch. It pins Flutter 3.50.3 on macOS and Windows, generates both desktop runner projects, runs analysis and tests, and builds the native app for the runner OS. A green workflow is required before treating a change as verified.
 
 ## Product behavior notes
 
