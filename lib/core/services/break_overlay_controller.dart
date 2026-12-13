@@ -1,5 +1,29 @@
 import 'package:window_manager/window_manager.dart';
 
+/// The window operations the break overlay needs, isolated so the controller
+/// stays testable without a native window.
+abstract interface class OverlayWindow {
+  bool get isFullscreen;
+  set isFullscreen(bool value);
+  bool get alwaysOnTop;
+  set alwaysOnTop(bool value);
+}
+
+class NativeOverlayWindow implements OverlayWindow {
+  NativeOverlayWindow(this._window);
+
+  final Window _window;
+
+  @override
+  bool get isFullscreen => _window.isFullScreen;
+  @override
+  set isFullscreen(bool value) => _window.isFullScreen = value;
+  @override
+  bool get alwaysOnTop => _window.isAlwaysOnTop;
+  @override
+  set alwaysOnTop(bool value) => _window.isAlwaysOnTop = value;
+}
+
 /// Turns the main window into a fullscreen break overlay for the duration of
 /// a break session, and always restores the previous window state.
 ///
@@ -7,10 +31,14 @@ import 'package:window_manager/window_manager.dart';
 /// in any way — completion, pause, reset, or the owning widget's disposal —
 /// must call end(); the controller is idempotent so double-calls are safe.
 class BreakOverlayController {
-  BreakOverlayController({WindowManager? window})
-      : _window = window ?? WindowManager.instance.getCurrent();
+  BreakOverlayController({OverlayWindow? window})
+      : _window = window ??
+            (() {
+              final native = WindowManager.instance.getCurrent();
+              return native == null ? null : NativeOverlayWindow(native);
+            })();
 
-  final WindowManager? _window;
+  final OverlayWindow? _window;
   bool _active = false;
   bool _wasFullscreen = false;
 
@@ -20,9 +48,9 @@ class BreakOverlayController {
     final window = _window;
     if (window == null || _active) return;
     try {
-      _wasFullscreen = await window.isFullScreen();
-      await window.setAlwaysOnTop(true);
-      await window.setFullScreen(true);
+      _wasFullscreen = window.isFullscreen;
+      window.alwaysOnTop = true;
+      window.isFullscreen = true;
       _active = true;
     } catch (_) {
       // Overlay is an enhancement; a windowing failure must not break the
@@ -38,8 +66,8 @@ class BreakOverlayController {
     if (window == null) return;
     try {
       if (!_wasFullscreen) {
-        await window.setFullScreen(false);
-        await window.setAlwaysOnTop(false);
+        window.isFullscreen = false;
+        window.alwaysOnTop = false;
       }
     } catch (_) {
       // Best-effort restore; the window manager keeps its own state.

@@ -53,10 +53,11 @@ class SystemStateMonitor {
   }
 
   Future<void> _poll() async {
-    if (_disposed) return;
+    if (_disposed || _timer == null) return;
     try {
       final fullscreen = await _platform.isFullscreenAppActive();
-      if (!_disposed && fullscreen != _fullscreen) {
+      if (_disposed || _timer == null) return;
+      if (fullscreen != _fullscreen) {
         _fullscreen = fullscreen;
         _onFullscreenChanged(fullscreen);
       }
@@ -65,7 +66,7 @@ class SystemStateMonitor {
     }
     try {
       final idle = await _platform.systemIdleTime();
-      if (_disposed || idle == null) return;
+      if (_disposed || _timer == null || idle == null) return;
       final away = idle >= idleThreshold;
       if (away != _away) {
         _away = away;

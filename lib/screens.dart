@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/platform/desktop_platform.dart';

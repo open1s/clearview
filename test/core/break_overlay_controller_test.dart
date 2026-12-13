@@ -1,32 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:window_manager/window_manager.dart';
 
 import 'package:clearview/core/services/break_overlay_controller.dart';
 
-class _FakeWindow implements WindowManager {
+class _FakeWindow implements OverlayWindow {
   bool fullscreen = false;
-  bool alwaysOnTop = false;
+  bool onTop = false;
   int fullscreenCalls = 0;
   bool throws = false;
 
   @override
-  Future<bool> isFullScreen() async => fullscreen;
-
+  bool get isFullscreen => fullscreen;
   @override
-  Future<void> setFullScreen(bool fullscreen) async {
+  set isFullscreen(bool value) {
     if (throws) throw StateError('window manager unavailable');
     fullscreenCalls++;
-    this.fullscreen = fullscreen;
+    fullscreen = value;
   }
 
   @override
-  Future<void> setAlwaysOnTop(bool alwaysOnTop) async {
+  bool get alwaysOnTop => onTop;
+  @override
+  set alwaysOnTop(bool value) {
     if (throws) throw StateError('window manager unavailable');
-    this.alwaysOnTop = alwaysOnTop;
+    onTop = value;
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
