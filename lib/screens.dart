@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/services/session_timer.dart';
+import 'core/models/usage_event.dart';
+import 'core/services/settings_repository.dart';
+import 'core/services/usage_event_store.dart';
 
 const ink = Color(0xFF24364E);
 const muted = Color(0xFF8290A2);
@@ -10,7 +15,10 @@ const line = Color(0xFFE9EDF3);
 enum AppPage { dashboard, breakGuide, training, statistics, settings }
 
 class ClearViewShell extends StatefulWidget {
-  const ClearViewShell({super.key});
+  const ClearViewShell({super.key, this.settingsRepository, this.usageEventStore});
+
+  final SettingsRepository? settingsRepository;
+  final UsageEventStore? usageEventStore;
   @override
   State<ClearViewShell> createState() => _ClearViewShellState();
 }
@@ -18,6 +26,36 @@ class ClearViewShell extends StatefulWidget {
 class _ClearViewShellState extends State<ClearViewShell> {
   AppPage page = AppPage.dashboard;
   ClearViewSettings settings = const ClearViewSettings();
+  bool settingsLoading = false;
+  String? settingsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final repository = widget.settingsRepository;
+    if (repository == null) return;
+    setState(() => settingsLoading = true);
+    try {
+      final loaded = await repository.load();
+      if (mounted) setState(() { settings = loaded; settingsLoading = false; });
+    } catch (_) {
+      if (mounted) setState(() { settingsLoading = false; settingsError = '设置读取失败，当前使用默认值。'; });
+    }
+  }
+
+  void _updateSettings(ClearViewSettings value) {
+    setState(() { settings = value; settingsError = null; });
+    final repository = widget.settingsRepository;
+    if (repository != null) {
+      unawaited(repository.save(value).catchError((Object error) {
+        if (mounted) setState(() => settingsError = '设置保存失败，请检查本地存储空间。');
+      }));
+    }
+  }
   static const items = [
     (AppPage.dashboard, '总览', Icons.space_dashboard_outlined),
     (AppPage.breakGuide, '休息引导', Icons.coffee_outlined),
@@ -55,14 +93,17 @@ class _ClearViewShellState extends State<ClearViewShell> {
               Expanded(child: Text(items[page.index].$2, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: ink))),
               const Icon(Icons.circle, size: 8, color: muted),
               const SizedBox(width: 8),
-              const Text('原型模式 · 未连接系统监测', style: TextStyle(color: muted, fontSize: 12)),
+              Text(widget.usageEventStore == null ? '演示模式 · 未连接本地记录' : '本地记录 · 未连接系统活动监测', style: const TextStyle(color: muted, fontSize: 12)),
             ]),
           ),
           Expanded(child: SingleChildScrollView(
             key: ValueKey(page), padding: const EdgeInsets.all(24),
             child: Center(child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1080),
-              child: _buildPage(),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (settingsError != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(settingsError!, style: const TextStyle(color: Colors.red))),
+                _buildPage(),
+              ]),
             )),
           )),
         ])),
@@ -83,39 +124,28 @@ class _ClearViewShellState extends State<ClearViewShell> {
 
   Widget _buildPage() => switch (page) {
     AppPage.dashboard => _Dashboard(
+      eventStore: widget.usageEventStore,
       onBreak: () => setState(() => page = AppPage.breakGuide),
       onTraining: () => setState(() => page = AppPage.training),
     ),
-    AppPage.breakGuide => const _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false),
-    AppPage.training => const _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true),
-    AppPage.statistics => const _StatisticsPage(),
-    AppPage.settings => _SettingsPage(settings: settings, onChanged: (v) => setState(() => settings = v)),
+    AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore),
+    AppPage.training => _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true, eventStore: widget.usageEventStore),
+    AppPage.statistics => _StatisticsPage(eventStore: widget.usageEventStore),
+    AppPage.settings => _SettingsPage(settings: settings, onChanged: _updateSettings, loading: settingsLoading),
   };
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.onBreak, required this.onTraining});
+  const _Dashboard({required this.onBreak, required this.onTraining, this.eventStore});
   final VoidCallback onBreak, onTraining;
+  final UsageEventStore? eventStore;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _Heading('今天的节奏', '了解屏幕使用情况，适时给眼睛一点空间。'),
     const SizedBox(height: 18),
-    const Wrap(spacing: 14, runSpacing: 14, children: [
-      _Metric('今日屏幕使用', '3小时 28分', Icons.monitor_outlined),
-      _Metric('已完成休息', '6 次', Icons.coffee_outlined),
-      _Metric('眨眼提示响应', '72%', Icons.remove_red_eye_outlined),
-      _Metric('最长连续使用', '42 分钟', Icons.timelapse_outlined),
-    ]),
+    _UsageSummary(eventStore: eventStore),
     const SizedBox(height: 20),
-    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('今日用眼趋势', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
-      SizedBox(height: 8),
-      Text('示意数据 · 接入系统活动监测后显示真实记录', style: TextStyle(fontSize: 11, color: muted)),
-      SizedBox(height: 20),
-      SizedBox(height: 110, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        _Bar(42), _Bar(64), _Bar(52), _Bar(90), _Bar(68), _Bar(104), _Bar(76), _Bar(94), _Bar(58), _Bar(80),
-      ])),
-    ])),
+    _WeeklyUsage(eventStore: eventStore),
     const SizedBox(height: 20),
     const Text('快速开始', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
     const SizedBox(height: 12),
@@ -126,51 +156,157 @@ class _Dashboard extends StatelessWidget {
   ]);
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar(this.height);
-  final double height;
+
+class _UsageSummary extends StatelessWidget {
+  const _UsageSummary({required this.eventStore});
+  final UsageEventStore? eventStore;
+
   @override
-  Widget build(BuildContext context) => Expanded(child: Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 5),
-    child: Align(alignment: Alignment.bottomCenter, child: Container(
-      height: height, decoration: BoxDecoration(color: const Color(0xFFB8D2FA), borderRadius: BorderRadius.circular(5)),
-    )),
-  ));
+  Widget build(BuildContext context) {
+    if (eventStore == null) {
+      return const _Panel(child: Text('本地事件存储未连接。当前不展示模拟统计数据。', style: TextStyle(color: muted)));
+    }
+    return FutureBuilder<List<UsageEvent>>(
+      future: eventStore!.listSince(DateTime.now().subtract(const Duration(hours: 24))),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const _Panel(child: Text('读取本地统计失败。', style: TextStyle(color: muted)));
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        final events = snapshot.data!;
+        final breaks = events.where((e) => e.type == UsageEventType.breakCompleted).length;
+        final trainings = events.where((e) => e.type == UsageEventType.blinkTrainingCompleted).length;
+        final minutes = events.fold<int>(0, (sum, event) => sum + event.durationSeconds) ~/ 60;
+        return Wrap(spacing: 14, runSpacing: 14, children: [
+          _Metric('近 24 小时完成休息', '$breaks 次', Icons.coffee_outlined),
+          _Metric('近 24 小时训练', '$trainings 次', Icons.remove_red_eye_outlined),
+          _Metric('累计引导时长', '$minutes 分钟', Icons.timelapse_outlined),
+        ]);
+      },
+    );
+  }
+}
+
+class _WeeklyUsage extends StatelessWidget {
+  const _WeeklyUsage({required this.eventStore});
+  final UsageEventStore? eventStore;
+
+  @override
+  Widget build(BuildContext context) {
+    if (eventStore == null) {
+      return const _Panel(child: Text('本地事件趋势尚不可用。', style: TextStyle(color: muted)));
+    }
+    return FutureBuilder<List<UsageEvent>>(
+      future: eventStore!.listSince(DateTime.now().subtract(const Duration(days: 7))),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        final events = snapshot.data!;
+        final counts = List.generate(7, (index) {
+          final date = DateTime.now().subtract(Duration(days: 6 - index));
+          return events.where((event) =>
+            event.completedAt.year == date.year &&
+            event.completedAt.month == date.month &&
+            event.completedAt.day == date.day).length;
+        });
+        final maxCount = counts.fold<int>(1, (maxValue, count) => count > maxValue ? count : maxValue);
+        return _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('最近 7 天完成趋势', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+          const SizedBox(height: 8),
+          const Text('只统计 ClearView 中实际完成的休息与训练，不代表系统屏幕使用时长。', style: TextStyle(fontSize: 11, color: muted)),
+          const SizedBox(height: 20),
+          SizedBox(height: 96, child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [for (final count in counts) Expanded(child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Text('$count', style: const TextStyle(fontSize: 10, color: muted)),
+                const SizedBox(height: 4),
+                Container(
+                  height: count == 0 ? 3 : 72 * count / maxCount,
+                  decoration: BoxDecoration(color: blue.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(4)),
+                ),
+              ]),
+            ))],
+          )),
+        ]));
+      },
+    );
+  }
 }
 
 class _StatisticsPage extends StatelessWidget {
-  const _StatisticsPage();
+  const _StatisticsPage({this.eventStore});
+  final UsageEventStore? eventStore;
+
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _Heading('用眼统计', '查看使用节奏与休息习惯。'),
-    const SizedBox(height: 18),
-    const Wrap(spacing: 14, runSpacing: 14, children: [
-      _Metric('休息完成率', '86%', Icons.check_circle_outline),
-      _Metric('有效休息', '6 次', Icons.coffee_outlined),
-      _Metric('训练完成', '2 次', Icons.visibility_outlined),
-    ]),
-    const SizedBox(height: 18),
-    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('最近 7 天', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
-      SizedBox(height: 14),
-      Text('周一     ███████░░░', style: TextStyle(color: muted)),
-      Text('周二     █████████░', style: TextStyle(color: muted)),
-      Text('周三     █████░░░░░', style: TextStyle(color: muted)),
-      Text('周四     ██████████', style: TextStyle(color: muted)),
-      Text('周五     ███████░░░', style: TextStyle(color: muted)),
-      SizedBox(height: 12),
-      Text('当前为原型示意数据，真实统计需要接入系统活动事件与本地存储。', style: TextStyle(fontSize: 11, color: muted)),
-    ])),
-  ]);
+  Widget build(BuildContext context) {
+    const unavailable = _Panel(child: Text('本地事件存储未连接，统计数据不可用。', style: TextStyle(color: muted)));
+    if (eventStore == null) return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [_Heading('用眼统计', '仅展示实际记录的 ClearView 引导事件，不推测整个系统的屏幕使用时间。'), SizedBox(height: 18), unavailable],
+    );
+    return FutureBuilder<List<UsageEvent>>(
+      future: eventStore!.listSince(DateTime.now().subtract(const Duration(days: 7))),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [_Heading('用眼统计', '最近 7 天'), SizedBox(height: 18), _Panel(child: Text('读取统计记录失败。', style: TextStyle(color: muted)))],
+        );
+        if (!snapshot.hasData) return const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [_Heading('用眼统计', '最近 7 天'), SizedBox(height: 18), LinearProgressIndicator()],
+        );
+        final events = snapshot.data!;
+        final breaks = events.where((e) => e.type == UsageEventType.breakCompleted).length;
+        final trainings = events.where((e) => e.type == UsageEventType.blinkTrainingCompleted).length;
+        final dayRows = List.generate(7, (index) {
+          final day = DateTime.now().subtract(Duration(days: 6 - index));
+          final count = events.where((event) =>
+            event.completedAt.year == day.year &&
+            event.completedAt.month == day.month &&
+            event.completedAt.day == day.day).length;
+          return (day, count);
+        });
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const _Heading('用眼统计', '最近 7 天的本地完成记录；不包含未监测的系统屏幕活动。'),
+          const SizedBox(height: 18),
+          Wrap(spacing: 14, runSpacing: 14, children: [
+            _Metric('完成休息', '${breaks} 次', Icons.coffee_outlined),
+            _Metric('完成训练', '${trainings} 次', Icons.visibility_outlined),
+            _Metric('完成引导', '${events.length} 次', Icons.check_circle_outline),
+          ]),
+          const SizedBox(height: 18),
+          _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('每日完成记录', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+            const SizedBox(height: 12),
+            for (final row in dayRows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  SizedBox(width: 84, child: Text('${row.$1.month}/${row.$1.day}', style: const TextStyle(color: muted))),
+                  Expanded(child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(value: events.isEmpty ? 0 : row.$2 / events.length, minHeight: 8),
+                  )),
+                  SizedBox(width: 42, child: Text('${row.$2} 次', textAlign: TextAlign.end)),
+                ]),
+              ),
+            const SizedBox(height: 10),
+            const Text('数据来源：ClearView 本地完成事件。系统活跃屏幕时长、其他应用活动和眨眼提示响应率尚未采集。', style: TextStyle(fontSize: 11, color: muted)),
+          ])),
+        ]);
+      },
+    );
+  }
 }
 
 class _SettingsPage extends StatelessWidget {
-  const _SettingsPage({required this.settings, required this.onChanged});
+  const _SettingsPage({required this.settings, required this.onChanged, this.loading = false});
   final ClearViewSettings settings;
   final ValueChanged<ClearViewSettings> onChanged;
+  final bool loading;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _Heading('设置中心', '按自己的工作节奏调整提醒。'),
+    if (loading) const LinearProgressIndicator(),
     const SizedBox(height: 18),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('眨眼提示', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
@@ -191,14 +327,15 @@ class _SettingsPage extends StatelessWidget {
       RadioListTile<ReminderStyle>(value: ReminderStyle.silent, groupValue: settings.reminderStyle, title: const Text('仅记录，不提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
     ])),
     const SizedBox(height: 10),
-    const Text('设置仅保存在本次运行的内存中；系统托盘、登录启动和全屏检测尚未接入原生实现。', style: TextStyle(fontSize: 11, color: muted)),
+    const Text('设置保存在本地偏好存储中。登录启动、系统托盘和全屏检测仍需接入原生实现。', style: TextStyle(fontSize: 11, color: muted)),
   ]);
 }
 
 class _InfoPage extends StatefulWidget {
-  const _InfoPage({required this.title, required this.description, required this.isTraining});
+  const _InfoPage({required this.title, required this.description, required this.isTraining, this.eventStore});
   final String title, description;
   final bool isTraining;
+  final UsageEventStore? eventStore;
 
   @override
   State<_InfoPage> createState() => _InfoPageState();
@@ -224,6 +361,11 @@ class _InfoPageState extends State<_InfoPage> {
       },
       onComplete: () {
         if (mounted) setState(() => _completed = true);
+        final store = widget.eventStore;
+        if (store != null) {
+          final type = _isTraining ? UsageEventType.blinkTrainingCompleted : UsageEventType.breakCompleted;
+          unawaited(store.record(type, _duration).catchError((Object _) {}));
+        }
       },
     );
   }
@@ -341,6 +483,6 @@ class _Metric extends StatelessWidget {
     Text(title, style: const TextStyle(fontSize: 12, color: muted)),
     const SizedBox(height: 5),
     Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: ink)),
-    const Text('示意数据', style: TextStyle(fontSize: 10, color: muted)),
+
   ])));
 }
