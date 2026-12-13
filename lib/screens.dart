@@ -6,6 +6,7 @@ import 'core/services/session_timer.dart';
 import 'core/models/usage_event.dart';
 import 'core/services/settings_repository.dart';
 import 'core/services/usage_event_store.dart';
+import 'core/services/usage_export_service.dart';
 import 'features/scenario/scenario_mode_page.dart';
 
 const ink = Color(0xFF24364E);
@@ -45,6 +46,40 @@ class _ClearViewShellState extends State<ClearViewShell> {
       if (mounted) setState(() { settings = loaded; settingsLoading = false; });
     } catch (_) {
       if (mounted) setState(() { settingsLoading = false; settingsError = '设置读取失败，当前使用默认值。'; });
+    }
+  }
+
+  Future<void> _exportData() async {
+    final store = widget.usageEventStore;
+    if (store == null) return;
+    try {
+      final location = await UsageExportService(store).exportCsv();
+      if (!mounted || location == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('数据已导出：$location')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('导出失败，请检查文件权限。')));
+    }
+  }
+
+  Future<void> _clearData() async {
+    final store = widget.usageEventStore;
+    if (store == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('清除本地记录？'),
+        content: const Text('这会永久删除 ClearView 已记录的休息与训练事件，无法撤销。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('清除记录')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await store.deleteAll();
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('本地事件记录已清除。')));
     }
   }
 
@@ -135,7 +170,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
     AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore),
     AppPage.training => _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true, eventStore: widget.usageEventStore),
     AppPage.statistics => _StatisticsPage(eventStore: widget.usageEventStore),
-    AppPage.settings => _SettingsPage(settings: settings, onChanged: _updateSettings, loading: settingsLoading),
+    AppPage.settings => _SettingsPage(settings: settings, onChanged: _updateSettings, loading: settingsLoading, onExport: _exportData, onClearData: _clearData, hasEventStore: widget.usageEventStore != null),
     AppPage.scenarios => const ScenarioModePage(),
   };
 }
@@ -305,10 +340,20 @@ class _StatisticsPage extends StatelessWidget {
 }
 
 class _SettingsPage extends StatelessWidget {
-  const _SettingsPage({required this.settings, required this.onChanged, this.loading = false});
+  const _SettingsPage({
+    required this.settings,
+    required this.onChanged,
+    required this.onExport,
+    required this.onClearData,
+    required this.hasEventStore,
+    this.loading = false,
+  });
   final ClearViewSettings settings;
   final ValueChanged<ClearViewSettings> onChanged;
   final bool loading;
+  final VoidCallback onExport;
+  final VoidCallback onClearData;
+  final bool hasEventStore;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _Heading('设置中心', '按自己的工作节奏调整提醒。'),
@@ -331,6 +376,17 @@ class _SettingsPage extends StatelessWidget {
       RadioListTile<ReminderStyle>(value: ReminderStyle.gentle, groupValue: settings.reminderStyle, title: const Text('柔和提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
       RadioListTile<ReminderStyle>(value: ReminderStyle.standard, groupValue: settings.reminderStyle, title: const Text('标准提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
       RadioListTile<ReminderStyle>(value: ReminderStyle.silent, groupValue: settings.reminderStyle, title: const Text('仅记录，不提示'), onChanged: (v) => onChanged(settings.copyWith(reminderStyle: v))),
+    ])),
+    const SizedBox(height: 18),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('数据与隐私', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ink)),
+      const SizedBox(height: 8),
+      const Text('事件记录仅保存在本机，默认保留最近 90 天；不记录屏幕截图、窗口标题或键盘内容。', style: TextStyle(fontSize: 12, color: muted)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 10, children: [
+        OutlinedButton.icon(onPressed: hasEventStore ? onExport : null, icon: const Icon(Icons.download_outlined), label: const Text('导出 CSV')),
+        TextButton.icon(onPressed: hasEventStore ? onClearData : null, icon: const Icon(Icons.delete_outline), label: const Text('清除本地记录')),
+      ]),
     ])),
     const SizedBox(height: 10),
     const Text('设置保存在本地偏好存储中。登录启动、系统托盘和全屏检测仍需接入原生实现。', style: TextStyle(fontSize: 11, color: muted)),

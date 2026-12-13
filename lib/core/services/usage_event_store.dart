@@ -10,6 +10,7 @@ abstract interface class UsageEventStore {
   Future<void> record(UsageEventType type, Duration duration);
   Future<List<UsageEvent>> listSince(DateTime start);
   Future<void> deleteAll();
+  Future<int> pruneBefore(DateTime cutoff);
   Future<void> close();
 }
 
@@ -98,6 +99,13 @@ class SqliteUsageEventStore implements UsageEventStore {
   Future<void> deleteAll() async {
     await _database.delete('usage_events');
   }
+
+  @override
+  Future<int> pruneBefore(DateTime cutoff) => _database.delete(
+        'usage_events',
+        where: 'completed_at < ?',
+        whereArgs: [cutoff.millisecondsSinceEpoch],
+      );
 
   @override
   Future<void> close() => _database.close();
