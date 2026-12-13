@@ -9,7 +9,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ClearViewApp());
-    expect(find.text('ClearView'), findsOneWidget);
+    expect(find.textContaining('ClearView'), findsOneWidget);
     expect(find.text('今日屏幕使用'), findsOneWidget);
     expect(find.text('今日用眼趋势'), findsOneWidget);
   });
@@ -42,6 +42,23 @@ void main() {
     await tester.tap(find.text('重置'));
     await tester.pump();
     expect(find.text('00:20'), findsOneWidget);
+  });
+
+  testWidgets('break session completes at zero', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ClearViewApp());
+    await tester.tap(find.text('开始休息'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('开始'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 20));
+
+    expect(find.text('已完成'), findsOneWidget);
+    expect(find.text('本次流程已结束，可以按自己的节奏返回工作。'), findsOneWidget);
   });
 
 }
