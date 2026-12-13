@@ -53,7 +53,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
             decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: line))),
             child: Row(children: [
               Expanded(child: Text(items[page.index].$2, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: ink))),
-              const Icon(Icons.circle, size: 8, color: Colors.green),
+              const Icon(Icons.circle, size: 8, color: muted),
               const SizedBox(width: 8),
               const Text('原型模式 · 未连接系统监测', style: TextStyle(color: muted, fontSize: 12)),
             ]),
