@@ -242,9 +242,9 @@ class _StatisticsPage extends StatelessWidget {
           const _Heading('用眼统计', '最近 7 天的本地完成记录；不包含未监测的系统屏幕活动。'),
           const SizedBox(height: 18),
           Wrap(spacing: 14, runSpacing: 14, children: [
-            _Metric('完成休息', '\${breaks} 次', Icons.coffee_outlined),
-            _Metric('完成训练', '\${trainings} 次', Icons.visibility_outlined),
-            _Metric('完成引导', '\${events.length} 次', Icons.check_circle_outline),
+            _Metric('完成休息', '${breaks} 次', Icons.coffee_outlined),
+            _Metric('完成训练', '${trainings} 次', Icons.visibility_outlined),
+            _Metric('完成引导', '${events.length} 次', Icons.check_circle_outline),
           ]),
           const SizedBox(height: 18),
           _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -254,12 +254,12 @@ class _StatisticsPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(children: [
-                  SizedBox(width: 84, child: Text('\${row.\$1.month}/\${row.\$1.day}', style: const TextStyle(color: muted))),
+                  SizedBox(width: 84, child: Text('${row.$1.month}/${row.$1.day}', style: const TextStyle(color: muted))),
                   Expanded(child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(value: events.isEmpty ? 0 : row.\$2 / events.length, minHeight: 8),
+                    child: LinearProgressIndicator(value: events.isEmpty ? 0 : row.$2 / events.length, minHeight: 8),
                   )),
-                  SizedBox(width: 42, child: Text('\${row.\$2} 次', textAlign: TextAlign.end)),
+                  SizedBox(width: 42, child: Text('${row.$2} 次', textAlign: TextAlign.end)),
                 ]),
               ),
             const SizedBox(height: 10),
@@ -305,9 +305,10 @@ class _SettingsPage extends StatelessWidget {
 }
 
 class _InfoPage extends StatefulWidget {
-  const _InfoPage({required this.title, required this.description, required this.isTraining});
+  const _InfoPage({required this.title, required this.description, required this.isTraining, this.eventStore});
   final String title, description;
   final bool isTraining;
+  final UsageEventStore? eventStore;
 
   @override
   State<_InfoPage> createState() => _InfoPageState();
@@ -450,6 +451,6 @@ class _Metric extends StatelessWidget {
     Text(title, style: const TextStyle(fontSize: 12, color: muted)),
     const SizedBox(height: 5),
     Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: ink)),
-    const Text('示意数据', style: TextStyle(fontSize: 10, color: muted)),
+
   ])));
 }
