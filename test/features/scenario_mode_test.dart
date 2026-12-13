@@ -42,5 +42,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('00:19'), findsOneWidget);
+
+    await tester.tap(find.text('继续体验'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 19));
+    expect(find.text('完成'), findsOneWidget);
+    await tester.tap(find.text('再次体验'));
+    await tester.pump();
+    expect(find.text('00:20'), findsOneWidget);
   });
 }
