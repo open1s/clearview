@@ -6,7 +6,12 @@ import 'core/services/usage_event_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final eventStore = await SqliteUsageEventStore.open().catchError((Object _) => null);
+  UsageEventStore? eventStore;
+  try {
+    eventStore = await SqliteUsageEventStore.open();
+  } catch (_) {
+    // Keep the UI available in read-only mode if local database setup fails.
+  }
   runApp(ClearViewApp(
     settingsRepository: SharedPreferencesSettingsRepository(),
     usageEventStore: eventStore,
