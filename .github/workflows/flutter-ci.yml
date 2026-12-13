@@ -19,9 +19,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Install unzip for Flutter SDK setup
+        if: runner.os == 'Windows'
+        run: choco install unzip -y
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.50.3'
           cache: true
       - name: Generate desktop runners
         run: flutter create --platforms=windows,macos .
