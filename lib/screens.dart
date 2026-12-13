@@ -361,6 +361,11 @@ class _InfoPageState extends State<_InfoPage> {
       },
       onComplete: () {
         if (mounted) setState(() => _completed = true);
+        final store = widget.eventStore;
+        if (store != null) {
+          final type = _isTraining ? UsageEventType.blinkTrainingCompleted : UsageEventType.breakCompleted;
+          unawaited(store.record(type, _duration).catchError((Object _) {}));
+        }
       },
     );
   }
