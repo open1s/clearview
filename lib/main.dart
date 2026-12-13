@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -19,6 +21,6 @@ Future<void> main() async {
     usageEventStore: eventStore,
   ));
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    DesktopRuntime.instance.initialize();
+    unawaited(DesktopRuntime.instance.initialize().catchError((Object _) {}));
   });
 }
