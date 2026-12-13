@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'core/models/clear_view_settings.dart';
 import 'core/services/session_timer.dart';
+import 'features/scenario/scenario_mode_page.dart';
 
 const ink = Color(0xFF24364E);
 const muted = Color(0xFF8290A2);
 const blue = Color(0xFF3478E5);
 const line = Color(0xFFE9EDF3);
 
-enum AppPage { dashboard, breakGuide, training, statistics, settings }
+enum AppPage { dashboard, breakGuide, training, statistics, settings, scenarios }
 
 class ClearViewShell extends StatefulWidget {
   const ClearViewShell({super.key});
@@ -24,6 +25,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
     (AppPage.training, '眨眼训练', Icons.remove_red_eye_outlined),
     (AppPage.statistics, '用眼统计', Icons.query_stats_outlined),
     (AppPage.settings, '设置中心', Icons.settings_outlined),
+    (AppPage.scenarios, '沉浸场景', Icons.auto_awesome_outlined),
   ];
 
   @override
@@ -76,6 +78,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
           NavigationDestination(icon: Icon(Icons.remove_red_eye_outlined), label: '训练'),
           NavigationDestination(icon: Icon(Icons.query_stats_outlined), label: '统计'),
           NavigationDestination(icon: Icon(Icons.settings_outlined), label: '设置'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: '场景'),
         ],
       ) : null,
     );
@@ -85,17 +88,19 @@ class _ClearViewShellState extends State<ClearViewShell> {
     AppPage.dashboard => _Dashboard(
       onBreak: () => setState(() => page = AppPage.breakGuide),
       onTraining: () => setState(() => page = AppPage.training),
+      onScenario: () => setState(() => page = AppPage.scenarios),
     ),
     AppPage.breakGuide => const _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false),
     AppPage.training => const _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true),
     AppPage.statistics => const _StatisticsPage(),
     AppPage.settings => _SettingsPage(settings: settings, onChanged: (v) => setState(() => settings = v)),
+    AppPage.scenarios => const ScenarioModePage(),
   };
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.onBreak, required this.onTraining});
-  final VoidCallback onBreak, onTraining;
+  const _Dashboard({required this.onBreak, required this.onTraining, required this.onScenario});
+  final VoidCallback onBreak, onTraining, onScenario;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _Heading('今天的节奏', '了解屏幕使用情况，适时给眼睛一点空间。'),
@@ -122,6 +127,7 @@ class _Dashboard extends StatelessWidget {
     Wrap(spacing: 12, children: [
       FilledButton.icon(onPressed: onBreak, icon: const Icon(Icons.coffee), label: const Text('开始休息')),
       OutlinedButton.icon(onPressed: onTraining, icon: const Icon(Icons.visibility), label: const Text('眨眼练习')),
+      OutlinedButton.icon(onPressed: onScenario, icon: const Icon(Icons.auto_awesome), label: const Text('沉浸式休息')),
     ]),
   ]);
 }
