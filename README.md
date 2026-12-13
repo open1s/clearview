@@ -11,16 +11,16 @@ ClearView is a Windows/macOS desktop assistant for more intentional screen-use h
 - Local CSV export, explicit record deletion with confirmation, and automatic 90-day event retention.
 - Break and blink-training flows use the shared lifecycle-safe countdown service, with start/pause/resume/reset controls and completion state.
 - Automated GitHub Actions validation matrix for Windows and macOS: dependency resolution, analysis, tests, and native desktop release builds.
-- `DesktopPlatform` contract separating UI/domain code from operating-system integration.
+- `DesktopPlatform` contract separating UI/domain code from operating-system integration, plus a native tray/window runtime.
 - Unit/widget tests for settings defaults, timer lifecycle, break controls/completion, all three training phases, and dashboard rendering.
 
 ## Not implemented yet
 
-The platform contract currently has only a safe unsupported fallback. Native system tray integration, OS notifications, launch-at-login registration, fullscreen detection, active-screen-use monitoring, and independent multi-display break overlays still require Windows/macOS implementations. Settings and ClearView completion events are stored locally. Users can export or clear event records; records older than 90 days are pruned on startup. Statistics now report only recorded ClearView break/training events; whole-system active screen time, other-app usage, blink-response rates, and longest uninterrupted screen session are not yet measured. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
+The app now creates a native Windows/macOS tray icon, supports close-to-tray behavior, and provides tray actions to reopen or quit. OS notifications, launch-at-login registration, fullscreen detection of other foreground apps, active-screen-use monitoring, and independent multi-display break overlays remain incomplete. Settings and ClearView completion events are stored locally. Users can export or clear event records; records older than 90 days are pruned on startup. Statistics now report only recorded ClearView break/training events; whole-system active screen time, other-app usage, blink-response rates, and longest uninterrupted screen session are not yet measured. Do not interpret UI labels or sample charts as evidence that OS-level monitoring is active.
 
 ## Development
 
-Requires Flutter stable with Dart 3.4 or newer. The repository keeps the Flutter source compact; generate the native runner projects once after cloning:
+Requires Flutter 3.50 stable with Dart 3.14 or newer. The repository keeps the Flutter source compact; generate the native runner projects once after cloning:
 
 ```sh
 flutter create --platforms=windows,macos .
@@ -44,4 +44,4 @@ flutter run -d macos
 
 ## Architecture direction
 
-Flutter owns presentation and the initial domain layer. `lib/core/platform/desktop_platform.dart` is the boundary for native desktop capabilities. Platform-specific implementations should be added behind this interface rather than leaking OS APIs into widgets. Settings and event storage are isolated behind repository interfaces. Native desktop monitoring, reminders, and multi-display overlays remain separate platform milestones.
+Flutter owns presentation and the initial domain layer. `lib/core/platform/desktop_platform.dart` is the boundary for native desktop capabilities; tray and window lifecycle integration live in `desktop_runtime.dart`. Settings and event storage are isolated behind repository interfaces. Monitoring, reminders, and multi-display overlays must remain isolated behind platform services.
