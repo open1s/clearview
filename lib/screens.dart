@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'core/models/clear_view_settings.dart';
-import 'core/services/session_timer.dart';
-import 'core/models/usage_event.dart';
+import 'core/platform/desktop_platform.dart';
+import 'core/services/break_overlay_controller.dart';
+import 'core/services/notification_service.dart';
 import 'core/services/reminder_scheduler.dart';
+import 'core/services/session_timer.dart';
+import 'core/services/system_state_monitor.dart';
+import 'core/models/usage_event.dart';
 import 'core/services/settings_repository.dart';
 import 'core/services/usage_event_store.dart';
 import 'core/services/usage_export_service.dart';
@@ -18,10 +22,16 @@ const line = Color(0xFFE9EDF3);
 enum AppPage { dashboard, breakGuide, training, statistics, settings, scenarios }
 
 class ClearViewShell extends StatefulWidget {
-  const ClearViewShell({super.key, this.settingsRepository, this.usageEventStore});
+  const ClearViewShell({
+    super.key,
+    this.settingsRepository,
+    this.usageEventStore,
+    this.platform = const UnsupportedDesktopPlatform(),
+  });
 
   final SettingsRepository? settingsRepository;
   final UsageEventStore? usageEventStore;
+  final DesktopPlatform platform;
   @override
   State<ClearViewShell> createState() => _ClearViewShellState();
 }
@@ -32,38 +42,64 @@ class _ClearViewShellState extends State<ClearViewShell> {
   bool settingsLoading = false;
   String? settingsError;
   ReminderScheduler? _reminderScheduler;
+  NotificationService? _notifier;
+  SystemStateMonitor? _stateMonitor;
+  BreakOverlayController? _breakOverlay;
 
   @override
   void initState() {
     super.initState();
     _reminderScheduler = ReminderScheduler(onReminder: _handleReminder)
       ..updateSettings(settings);
+    _notifier = NotificationService(platform: widget.platform);
+    _stateMonitor = SystemStateMonitor(
+      platform: widget.platform,
+      onFullscreenChanged: (active) => _reminderScheduler?.setFullscreenActive(active),
+      onAwayChanged: (away) => _reminderScheduler?.setUserAway(away),
+    )..start();
+    _breakOverlay = BreakOverlayController();
     _loadSettings();
   }
 
   @override
   void dispose() {
+    _stateMonitor?.dispose();
     _reminderScheduler?.dispose();
+    unawaited(_breakOverlay?.end());
     super.dispose();
   }
 
   void _handleReminder(ReminderKind kind) {
     if (!mounted || settings.reminderStyle == ReminderStyle.silent) return;
+    final title = 'ClearView';
     final message = kind == ReminderKind.blinkCue
         ? '轻柔眨眼几次，保持眼睛湿润。'
         : '已连续使用一段时间，安排一次 20 秒休息吧。';
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      duration: const Duration(seconds: 6),
-      action: SnackBarAction(
-        label: '稍后提醒',
-        onPressed: () => _reminderScheduler?.defer(const Duration(minutes: 5)),
-      ),
-    ));
+    unawaited((_notifier!.notify(title: title, body: message)).then((delivered) {
+      if (delivered || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: '稍后提醒',
+          onPressed: () => _reminderScheduler?.defer(const Duration(minutes: 5)),
+        ),
+      ));
+    }));
   }
 
   void _onSessionActiveChanged(bool active) {
     _reminderScheduler?.setSessionActive(active);
+  }
+
+  Future<void> _setLaunchAtLogin(bool enabled) async {
+    try {
+      await widget.platform.setLaunchAtLogin(enabled);
+    } catch (_) {
+      if (mounted) {
+        setState(() => settingsError = '登录启动设置未能应用到系统，请稍后重试。');
+      }
+    }
   }
 
   Future<void> _loadSettings() async {
@@ -113,8 +149,10 @@ class _ClearViewShellState extends State<ClearViewShell> {
   }
 
   void _updateSettings(ClearViewSettings value) {
+    final launchChanged = value.launchAtLogin != settings.launchAtLogin;
     setState(() { settings = value; settingsError = null; });
     _reminderScheduler?.updateSettings(value);
+    if (launchChanged) unawaited(_setLaunchAtLogin(value.launchAtLogin));
     final repository = widget.settingsRepository;
     if (repository != null) {
       unawaited(repository.save(value).catchError((Object error) {
@@ -197,7 +235,7 @@ class _ClearViewShellState extends State<ClearViewShell> {
       onTraining: () => setState(() => page = AppPage.training),
       onScenario: () => setState(() => page = AppPage.scenarios),
     ),
-    AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore, onSessionActiveChanged: _onSessionActiveChanged),
+    AppPage.breakGuide => _InfoPage(title: '休息引导', description: '看向窗外或房间另一端的真实物体，放松视线。', isTraining: false, eventStore: widget.usageEventStore, onSessionActiveChanged: _onSessionActiveChanged, overlay: settings.breakOverlayEnabled ? _breakOverlay : null),
     AppPage.training => _InfoPage(title: '眨眼训练', description: '自然眨眼 30 秒 · 轻柔完整眨眼 60 秒 · 自然恢复 30 秒。不要用力挤眼。', isTraining: true, eventStore: widget.usageEventStore, onSessionActiveChanged: _onSessionActiveChanged),
     AppPage.statistics => _StatisticsPage(eventStore: widget.usageEventStore),
     AppPage.settings => _SettingsPage(settings: settings, onChanged: _updateSettings, loading: settingsLoading, onExport: _exportData, onClearData: _clearData, hasEventStore: widget.usageEventStore != null),
@@ -406,6 +444,7 @@ class _SettingsPage extends StatelessWidget {
       Slider(value: settings.breakIntervalMinutes.toDouble(), min: 5, max: 30, divisions: 25, onChanged: (v) => onChanged(settings.copyWith(breakIntervalMinutes: v.round()))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('柔和提醒'), value: settings.gentleReminders, onChanged: (v) => onChanged(settings.copyWith(gentleReminders: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('全屏时暂停提醒'), value: settings.pauseDuringFullscreen, onChanged: (v) => onChanged(settings.copyWith(pauseDuringFullscreen: v))),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('休息时全屏覆盖'), subtitle: const Text('休息进行中将主窗口切换为全屏，可随时跳过。'), value: settings.breakOverlayEnabled, onChanged: (v) => onChanged(settings.copyWith(breakOverlayEnabled: v))),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('登录时启动'), value: settings.launchAtLogin, onChanged: (v) => onChanged(settings.copyWith(launchAtLogin: v))),
       const Divider(),
       const Text('提醒方式', style: TextStyle(fontWeight: FontWeight.bold, color: ink)),
@@ -436,11 +475,12 @@ class _SettingsPage extends StatelessWidget {
 }
 
 class _InfoPage extends StatefulWidget {
-  const _InfoPage({required this.title, required this.description, required this.isTraining, this.eventStore, this.onSessionActiveChanged});
+  const _InfoPage({required this.title, required this.description, required this.isTraining, this.eventStore, this.onSessionActiveChanged, this.overlay});
   final String title, description;
   final bool isTraining;
   final UsageEventStore? eventStore;
   final ValueChanged<bool>? onSessionActiveChanged;
+  final BreakOverlayController? overlay;
 
   @override
   State<_InfoPage> createState() => _InfoPageState();
@@ -467,6 +507,7 @@ class _InfoPageState extends State<_InfoPage> {
       onComplete: () {
         if (mounted) setState(() => _completed = true);
         widget.onSessionActiveChanged?.call(false);
+        unawaited(widget.overlay?.end());
         final store = widget.eventStore;
         if (store != null) {
           final type = _isTraining ? UsageEventType.blinkTrainingCompleted : UsageEventType.breakCompleted;
@@ -479,6 +520,7 @@ class _InfoPageState extends State<_InfoPage> {
   @override
   void dispose() {
     widget.onSessionActiveChanged?.call(false);
+    unawaited(widget.overlay?.end());
     _timer.dispose();
     super.dispose();
   }
@@ -512,17 +554,22 @@ class _InfoPageState extends State<_InfoPage> {
       _timer.start(_duration);
     }
     widget.onSessionActiveChanged?.call(true);
+    if (!_isTraining && _timer.isRunning) {
+      unawaited(widget.overlay?.start());
+    }
   }
 
   void _pause() {
     _timer.pause();
     widget.onSessionActiveChanged?.call(false);
+    unawaited(widget.overlay?.end());
     setState(() {});
   }
 
   void _reset() {
     _timer.reset();
     widget.onSessionActiveChanged?.call(false);
+    unawaited(widget.overlay?.end());
     setState(() {
       _remaining = _duration;
       _hasStarted = false;
@@ -531,7 +578,14 @@ class _InfoPageState extends State<_InfoPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.escape): _pause,
+    },
+    child: Focus(autofocus: true, child: _buildBody(context)),
+  );
+
+  Widget _buildBody(BuildContext context) => Column(children: [
     _Heading(widget.title, widget.description),
     const SizedBox(height: 20),
     _Panel(child: Column(children: [

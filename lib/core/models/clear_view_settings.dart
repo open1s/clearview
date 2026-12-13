@@ -8,6 +8,7 @@ class ClearViewSettings {
     this.gentleReminders = true,
     this.launchAtLogin = false,
     this.pauseDuringFullscreen = true,
+    this.breakOverlayEnabled = false,
     this.reminderStyle = ReminderStyle.gentle,
   })  : assert(blinkRatePerMinute >= 6 && blinkRatePerMinute <= 8),
         assert(breakIntervalMinutes >= 5 && breakIntervalMinutes <= 30);
@@ -18,6 +19,10 @@ class ClearViewSettings {
   final bool gentleReminders;
   final bool launchAtLogin;
   final bool pauseDuringFullscreen;
+
+  /// Opt-in fullscreen break overlay on the primary display. Default off so
+  /// upgrades never change window behavior without explicit user intent.
+  final bool breakOverlayEnabled;
   final ReminderStyle reminderStyle;
 
   factory ClearViewSettings.fromJson(Map<String, dynamic> json) {
@@ -30,6 +35,7 @@ class ClearViewSettings {
       gentleReminders: json['gentleReminders'] as bool,
       launchAtLogin: json['launchAtLogin'] as bool,
       pauseDuringFullscreen: json['pauseDuringFullscreen'] as bool,
+      breakOverlayEnabled: json['breakOverlayEnabled'] as bool? ?? false,
       reminderStyle: style.isEmpty ? ReminderStyle.gentle : style.first,
     );
   }
@@ -41,6 +47,7 @@ class ClearViewSettings {
         'gentleReminders': gentleReminders,
         'launchAtLogin': launchAtLogin,
         'pauseDuringFullscreen': pauseDuringFullscreen,
+        'breakOverlayEnabled': breakOverlayEnabled,
         'reminderStyle': reminderStyle.name,
       };
 
@@ -64,6 +71,7 @@ class ClearViewSettings {
     bool? gentleReminders,
     bool? launchAtLogin,
     bool? pauseDuringFullscreen,
+    bool? breakOverlayEnabled,
     ReminderStyle? reminderStyle,
   }) =>
       ClearViewSettings(
@@ -73,6 +81,7 @@ class ClearViewSettings {
         gentleReminders: gentleReminders ?? this.gentleReminders,
         launchAtLogin: launchAtLogin ?? this.launchAtLogin,
         pauseDuringFullscreen: pauseDuringFullscreen ?? this.pauseDuringFullscreen,
+        breakOverlayEnabled: breakOverlayEnabled ?? this.breakOverlayEnabled,
         reminderStyle: reminderStyle ?? this.reminderStyle,
       );
 }

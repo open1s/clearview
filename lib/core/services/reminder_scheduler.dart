@@ -28,6 +28,7 @@ class ReminderScheduler {
   DateTime? _nextBreakAt;
   bool _sessionActive = false;
   bool _fullscreenActive = false;
+  bool _userAway = false;
   bool _disposed = false;
 
   ClearViewSettings get settings => _settings;
@@ -50,6 +51,15 @@ class ReminderScheduler {
     if (_disposed) throw StateError('ReminderScheduler has been disposed.');
     if (_fullscreenActive == active) return;
     _fullscreenActive = active;
+    _rescheduleFromNow();
+  }
+
+  /// True while OS idle detection says the user is away from the machine;
+  /// reminders are pointless then and re-anchor to a full interval on return.
+  void setUserAway(bool away) {
+    if (_disposed) throw StateError('ReminderScheduler has been disposed.');
+    if (_userAway == away) return;
+    _userAway = away;
     _rescheduleFromNow();
   }
 
@@ -76,7 +86,9 @@ class ReminderScheduler {
   }
 
   bool get _suppressed =>
-      _sessionActive || (_fullscreenActive && _settings.pauseDuringFullscreen);
+      _sessionActive ||
+      _userAway ||
+      (_fullscreenActive && _settings.pauseDuringFullscreen);
 
   Duration get _blinkInterval => Duration(
       microseconds: Duration.microsecondsPerMinute ~/ _settings.blinkRatePerMinute);
