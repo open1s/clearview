@@ -1,5 +1,7 @@
 # ClearView UX Design Guide
 
+> **Visual-training platform update:** Use `docs/visual-design-spec.md` as the product-specific six-surface design authority. This guide remains the shared foundation for typography, spacing, accessibility, shell behavior, and general interaction patterns. Where the product-specific specification is more specific, it takes precedence.
+
 - **Status:** UX direction for the Guided Journey phase (P1) and later UI phases
 - **Owner:** UX/UE expert
 - **Audience:** the Developer implementing `lib/`

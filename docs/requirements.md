@@ -1,8 +1,8 @@
 # ClearView Product Requirements
 
-- **Document status:** Product direction revision
+- **Document status:** Product direction approved; visual-training scope baseline
 - **Product:** ClearView
-- **Positioning:** Proactive guided eye-care-habit assistant
+- **Positioning:** Screen-guided visual training and eye-care platform with audience-specific training tiers
 - **Platforms:** Windows and macOS desktop
 - **Client framework:** Flutter
 - **Pinned SDK:** Flutter 3.50.3 (`.fvmrc`)
@@ -10,318 +10,344 @@
 
 ## 1. Product vision
 
-ClearView should actively guide users through healthy screen-use and eye-rest habits. It must not feel like a countdown timer surrounded by a dashboard and settings pages.
+ClearView is a visual-training platform in which users **follow visual scenes, targets, animations, and step-by-step on-screen instructions to complete structured training sessions**. The software is the training guide and presentation environment; the core value is the guided activity, not a timer, notification, or dashboard.
 
-The primary user value is: **ClearView notices when a useful intervention may be appropriate, explains what to do, guides the user through it step by step, and helps the habit become sustainable.**
-
-The product is a proactive guide, not a passive tracker.
+The product serves general users and people with specific visual-training needs through clearly separated tiers. It may host professionally governed rehabilitation protocols in a future tier, but must not imply that general screen exercises diagnose, treat, or restore vision.
 
 ### 1.1 Product promise
 
-When a user opens ClearView—or receives an appropriate prompt—the product should be able to answer:
+ClearView should answer five questions:
 
-1. **Why now?** Explain briefly why a break or habit prompt is being suggested, using only signals actually available.
-2. **What should I do?** Recommend one suitable, safe activity rather than presenting a list of timers.
-3. **Guide me through it.** Lead the user step by step with clear instructions, visual cues, and meaningful transitions.
-4. **What next?** Close the experience with a calm completion message and an appropriate next recommendation.
-5. **Am I building a habit?** Show useful progress based on completed guidance, not invented health metrics.
+1. **What am I training?** State the session objective in plain language.
+2. **What should I look at or do?** Present a clear visual stimulus and concise instruction.
+3. **How do I follow it?** Guide progression through a structured, responsive sequence.
+4. **Can I control it?** Allow pause, skip where safe, stop, and exit at any time.
+5. **What did I complete?** Report session participation and protocol progress without inventing clinical outcomes.
 
 ### 1.2 Product goals
 
-- Make the guided journey the primary experience and default entry point.
-- Provide proactive, context-sensitive guidance with sensible defaults; users should not need to configure every interval or manually start every routine.
-- Turn individual activities into coherent guided routines with a beginning, sequence, completion, and follow-up.
-- Adapt timing and recommendations to user preferences, actual application state, and permitted OS signals.
-- Build sustainable habits without guilt, pressure, or disruptive interruptions.
-- Keep data local by default and make every displayed metric traceable to its source.
+- Make the visual training canvas and guided session player the primary experience.
+- Provide a protocol catalog organized by training objective and audience tier.
+- Support reusable visual stimuli and interaction patterns instead of one-off exercise pages.
+- Provide age- and capability-appropriate defaults, accessibility, and safety gates.
+- Support both proactive recommendations and user-initiated training.
+- Keep session records transparent and local-first.
+- Create an extensible foundation for professionally governed protocols without prematurely claiming clinical efficacy.
 
-### 1.3 Non-goals and boundaries
+### 1.3 Non-goals and prohibited claims
 
-- Medical diagnosis, treatment, clinical monitoring, or claims of preventing or curing eye conditions.
-- Replacing an optometrist, ophthalmologist, or other qualified health professional.
-- Measuring gaze direction, physiological blink rate, or eye fatigue using a camera or unsupported inference.
-- Capturing screenshots, screen recordings, keyboard input, window titles, or application contents.
-- Claiming whole-device screen time from ClearView's own timers or completed-session records.
-- Treating a timer, notification, statistics page, or configuration panel as the complete product experience.
+- Diagnosing eye conditions or measuring visual acuity, refraction, gaze, eye movement, or physiological function.
+- Claiming to cure, reverse, prevent, or restore myopia, hyperopia, astigmatism, presbyopia, amblyopia, or other conditions.
+- Claiming that a general-purpose on-screen animation is a clinically effective treatment.
+- Replacing an optometrist, ophthalmologist, orthoptist, or other qualified professional.
+- Collecting camera data, screenshots, recordings, window titles, keyboard input, or application contents in the current scope.
+- Treating session duration, adherence, scores in a game, or user-reported comfort as a clinical outcome.
 
-## 2. Target user experience
+## 2. Audience and training tiers
 
-### 2.1 Primary interaction model: Guided Journey
+ClearView supports all audiences through **separate eligibility and content tiers**, not one universal exercise plan.
 
-The main surface should be a **Guided Journey** (working name), not a traditional Dashboard.
+| Tier | Audience | Product role | Release boundary |
+|---|---|---|---|
+| T1 — Visual comfort and healthy-use habits | General computer users, students, office workers | Screen breaks, real-world distance viewing prompts, natural blinking reminders, display comfort and posture habits | General wellness content review; no treatment claims |
+| T2 — General visual-skill practice | Users interested in non-clinical visual attention, tracking, and visual search activities | Structured, screen-led activities with adjustable stimuli and transparent descriptions | Evidence-informed content review; no claims of improved eyesight or treatment |
+| T3 — Professionally governed rehabilitation | Users with a specific visual-function need and a qualified professional's plan | Execute an individualized, reviewed protocol as an adherence and presentation tool | Disabled by default until clinical ownership, protocol validation, eligibility, contraindication, and governance gates are satisfied |
 
-It should answer "What should I do now?" and provide one primary recommended action. Supporting information and controls remain available but visually secondary.
+### 2.1 Audience profiles
 
-A typical journey:
+- **General users:** minimal setup, simple explanations, safe defaults, and no clinical language.
+- **Students and younger users:** age-appropriate instructions, conservative session defaults, accessible presentation, and guardian/supervisor controls where required by applicable policy or deployment context.
+- **Users with a defined visual-training goal:** clear separation between general practice and professionally prescribed programs.
+- **Professionals (future T3):** protocol authoring/review and assignment workflows are future scope; do not imply that a clinician portal or remote supervision already exists.
 
-1. The guidance engine evaluates current schedule, user preferences, recent ClearView activity, and available OS context.
-2. It decides whether to do nothing, prepare a future prompt, or offer a guidance session.
-3. When appropriate, it presents a concise, non-blocking invitation with a reason.
-4. If accepted, the user enters a guided routine. The app explains each step and moves through the sequence without requiring the user to operate a timer manually.
-5. The user can pause, skip a step, defer, or end the routine at any time.
-6. The app records only the interaction events needed for local progress and future scheduling.
-7. The engine uses the result to avoid repetitive prompts and select a sensible next recommendation.
+A profile is for choosing content eligibility and preferences. It is not a diagnosis and must not be used to infer a condition.
 
-The engine may act proactively, but it must not launch an intrusive full-screen routine without user consent.
+## 3. Core product experience
 
-### 2.2 Core experience principles
+### 3.1 Primary surfaces
 
-- **Guidance over configuration:** sensible defaults and a useful first session without setup.
-- **Routine over countdown:** a timer is a component of a step, not the whole feature.
-- **One clear next action:** avoid overwhelming users with multiple competing exercises.
-- **Context over rigid intervals:** use actual signals when available; degrade honestly when unavailable.
-- **Support, not enforcement:** no forced focus, blocking, shame, streak loss pressure, or punitive language.
-- **Transparent adaptation:** explain why a suggestion appears and allow the user to adjust it.
-- **Progress over surveillance:** show completed routines and consistency, not fabricated biological measurements.
-
-### 2.3 Core user journeys
-
-1. First launch: understand the purpose, choose a lightweight preference profile, and start a guided routine without a lengthy setup flow.
-2. Daily use: receive a timely suggestion, accept or defer it, and complete a guided routine.
-3. In-session: follow clear step instructions, progress cues, and transitions; pause, skip, or stop freely.
-4. After a session: receive a short recap and an appropriate next step.
-5. Habit review: understand completed routines and patterns without being told that the app measured eye health.
-6. Settings: adjust prompt behavior, accessibility, quiet hours, and privacy without having to manage the guidance engine manually.
-
-## 3. Product information architecture
-
-| Priority | Surface | Role |
+| Priority | Surface | Responsibility |
 |---|---|---|
-| Primary | Guided Journey | Current recommendation, explanation, start/continue action, and active guided routine. |
-| Secondary | Routine Library | Browse available guided routines and understand their purpose and steps. |
-| Secondary | Progress | Review completed routines and habit consistency. |
-| Secondary | Settings | Preferences, schedule, quiet hours, notification behavior, accessibility, and privacy. |
-| System | Tray and notifications | Deliver low-disruption prompts and allow the user to return to the current journey. |
+| Primary | Training Journey | Recommend or resume one suitable session; explain its objective and why it is offered |
+| Primary | Visual Training Player | Render stimuli and guide the user through the active protocol |
+| Secondary | Training Library | Browse by objective, tier, duration, equipment/target requirements, and eligibility |
+| Secondary | Progress | Show sessions, adherence, protocol versions, and user feedback without clinical scores |
+| Secondary | Profile and Settings | Audience tier, accessibility, preferences, reminders, privacy, and optional professional assignment metadata |
+| System | Notifications and tray | Invite the user back; never auto-start or force a training session |
 
-A traditional Dashboard may exist as a compact overview, but it must not dominate the navigation or be the primary product value proposition.
+The Training Player is the defining product surface. A dashboard may summarize activity but must not replace the player.
 
-## 4. Guided routine model
+### 3.2 Core journey
 
-A routine is a structured sequence, not a single timer.
+1. User chooses a basic audience profile and accessibility preferences, or accepts safe defaults.
+2. ClearView filters the catalog to protocols eligible for that profile.
+3. User sees a recommendation or browses the library.
+4. The protocol detail explains objective, intended audience, required real-world targets (if any), duration range, safety notes, and content review status.
+5. User explicitly starts the session.
+6. The player renders the visual stimulus and step instruction; user follows the prompt.
+7. The runtime advances by time, user confirmation, or protocol-defined interaction. It does not assume gaze tracking.
+8. User can pause, skip only when allowed, or stop.
+9. Completion shows what was completed, skipped, or interrupted and collects optional subjective feedback.
+10. Local history informs future recommendations, not clinical assessment.
 
-Each routine definition must include:
+### 3.3 Visual guidance principles
 
-- Stable identifier, title, short purpose, and user-facing description.
-- Eligibility conditions and contexts where it should not be suggested.
-- Ordered steps, each with an instruction, optional visual cue, optional duration, and completion condition.
-- Safe pause, skip, cancel, and resume behavior.
-- A completion message and optional follow-up.
-- Content provenance and review status for any health-related claim.
-- Accessibility text and reduced-motion alternatives.
+- Every step must specify what is rendered, what the user should observe/do, and how progression occurs.
+- Distinguish on-screen targets from real-world targets. If the instruction is to look at a distant object, the app must explicitly tell the user to look away from the display; an animation cannot substitute.
+- Visual movement must be adjustable and conservative. Reduced-motion mode must provide a static or low-motion alternative.
+- Avoid rapid flashes, strobing, high-frequency flicker, abrupt contrast changes, or visually aggressive effects.
+- Do not require users to stare continuously or follow uncomfortable movements.
+- Do not claim the app knows whether the user actually followed a target unless a separately approved sensing capability exists.
+- A timer may support a step but must not be the visual focus or the sole training interaction.
 
-A step may be timed, untimed, or user-confirmed. Do not add a countdown when it does not improve the instruction.
+## 4. Training protocol and content model
 
-### 4.1 Initial routine content direction
+A training protocol is a versioned, validated definition interpreted by the Visual Training Runtime.
 
-The initial content catalog should focus on low-risk, general screen-use habits, for example:
+Every protocol must define:
 
-- Look away from the display and focus comfortably on a distant object.
+- Stable ID, version, title, description, objective, tier, and intended audience.
+- Content classification: comfort habit, general visual-skill practice, or professional rehabilitation.
+- Eligibility rules, exclusions, contraindications, and required supervision.
+- Required environment and targets: on-screen, real-world near/far, optional external materials, or none.
+- Ordered steps and transition conditions.
+- Visual stimulus type and parameters, including safe bounds and reduced-motion alternative.
+- User instruction, purpose, and accessibility description for every step.
+- Duration policy: timed, user-confirmed, or condition-based; no arbitrary timer requirement.
+- Allowed controls: pause, skip, stop, resume, and whether a step is skippable.
+- Completion semantics and events.
+- Provenance, evidence references, content reviewer, accessibility reviewer, clinical reviewer where applicable, review date, and approval status.
+- Protocol migration/compatibility policy for in-progress sessions.
+
+### 4.1 Initial content direction
+
+Initial T1 content should focus on low-risk comfort habits:
+- Look away from the display and comfortably observe a real distant object.
 - Take a comfortable pause from near-screen work.
-- Blink naturally; do not force repeated or rapid blinking.
-- Relax shoulders and adjust a comfortable sitting posture.
-- Check display brightness, glare, and viewing comfort.
+- Blink naturally without forcing speed or repetition.
+- Relax posture and adjust display brightness/glare for comfort.
 
-These are habit prompts, not individualized medical prescriptions. Do not prescribe a fixed blink rate or imply that a specific short exercise treats an eye condition. Any stronger health claim or exercise protocol requires evidence review and appropriate professional review before release.
+Candidate T2 activities, subject to evidence and safety review:
+- Smooth visual target-following demonstrations.
+- Visual search and target identification.
+- Spatial attention and visual discrimination activities.
+- User-paced focus-shift prompts that use real-world targets rather than pretending that two screen objects reproduce near/far accommodation.
 
-### 4.2 Routine execution states
+These are practice activities, not prescriptions or promises of improved visual acuity. Do not publish protocols with unsupported benefit claims.
 
-The routine engine must model at least:
+### 4.2 T3 rehabilitation governance
 
-- idle
-- recommended
-- offered
-- accepted
-- in_progress
-- paused
-- step_skipped
-- deferred
-- completed
-- cancelled
-- interrupted
-
-Transitions must be explicit and testable. Repeated events must not create duplicate completion records. Sleep, app restart, notification dismissal, or display changes must not silently mark a routine complete.
+T3 is a platform capability target, not an immediately enabled content pack. Before any T3 protocol can ship:
+- A qualified clinical owner must be identified.
+- Intended condition/population and inclusion/exclusion criteria must be documented by that owner.
+- The exact protocol, parameters, progression, stopping criteria, and monitoring requirements must be reviewed and approved.
+- The app must support an explicit assigned prescription/version and prevent casual edits to clinically meaningful parameters.
+- The UI must clearly state that ClearView executes the supplied plan and does not diagnose or independently prescribe.
+- Clinical outcome measurement must not be claimed unless the measurement method is validated and separately approved.
+- Privacy, consent, retention, and professional oversight requirements must be reviewed.
+- T3 must remain unavailable if any required governance metadata is missing or expired.
 
 ## 5. Functional requirements
 
-### FR-01 Guided Journey home
+### FR-01 Audience profile and eligibility
 
-- Make the current recommended action the most prominent content.
-- Explain why it is being suggested in plain language, including when the reason is only schedule-based.
-- Provide one clear primary action to begin or resume the guided routine.
-- Show a calm alternative when no action is currently recommended; do not invent an urgent need.
-- Show active routine progress when a session is underway.
-- Keep statistics, settings, and routine catalog access secondary.
+- Offer a short, optional profile setup with safe defaults.
+- Separate age/accessibility preferences from clinical diagnoses.
+- Filter protocols by tier, age suitability, supervision, and explicit eligibility metadata.
+- Never infer a diagnosis from profile answers or session behavior.
+- Allow profile changes and explain how they affect available content.
 
-**Acceptance:** A first-time user can start a meaningful guided routine without navigating a timer page or configuring intervals. The home surface answers what to do next and why. Widget tests cover recommendation, no-recommendation, active, paused, and interrupted states.
+**Acceptance:** Tests cover defaults, eligibility boundaries, unsupported profile values, and the fact that T3 content is unavailable without valid assignment/governance metadata.
 
-### FR-02 Guidance orchestration engine
+### FR-02 Training library and protocol detail
 
-- Evaluate user preferences, quiet hours, recent prompts, completed/deferred routines, schedule, and available platform context.
-- Select one suitable recommendation or explicitly select no recommendation.
-- Prevent duplicate, overly frequent, or contextually inappropriate prompts.
-- Support configurable quiet hours, cooldowns, deferral, and interruption handling.
-- Separate policy decisions from UI and OS notification delivery.
-- Expose the decision reason for explanation and deterministic testing.
-- Never infer eye fatigue, gaze, or physiological state from generic activity signals.
+- Browse protocols by objective and tier.
+- Show objective, instructions summary, intended audience, estimated duration range, required targets/environment, safety notes, review status, and version.
+- Clearly distinguish general practice from professional rehabilitation.
+- Hide protocols that are in draft/review or not eligible for the current profile.
 
-**Acceptance:** Unit tests cover eligibility, prioritization, cooldown, quiet hours, repeated events, missing signals, and deterministic decision reasons.
+**Acceptance:** Catalog schema tests reject missing safety/provenance metadata; UI tests verify tier labels and eligibility explanations.
 
-### FR-03 Step-by-step guided routine player
+### FR-03 Visual Training Player
 
-- Present one step at a time with concise instructions and optional visual guidance.
-- Transition automatically when a timed step completes; user-confirmed steps must provide a clear continue action.
-- Show overall routine progress without making the user manage a stopwatch.
-- Support pause, resume, skip, defer, and stop.
-- Provide reduced-motion and accessible alternatives.
-- Persist enough state to recover safely after app restart; do not resume an intrusive overlay without user confirmation.
+- Render a step-specific visual stimulus and instruction in the primary training area.
+- Support stimulus types through a reusable renderer contract, not page-per-exercise implementations.
+- Support timed, user-confirmed, and protocol-condition transitions.
+- Show current step, total progress, and what comes next without making countdown the hero.
+- Provide pause, resume, stop, and protocol-authorized skip controls.
+- Support reduced motion, keyboard access, semantic descriptions, scalable text, and high-contrast presentation.
+- Do not represent user confirmation as proof of gaze or visual performance.
 
-**Acceptance:** State-machine tests cover every transition, interruption, repeated action, app lifecycle change, and exactly-once completion recording. Widget tests verify the user can understand and control the routine without interacting with a timer control.
+**Acceptance:** Widget and runtime tests cover each stimulus family, transitions, reduced motion, accessibility labels, interruption, and exit behavior.
 
-### FR-04 Recommendation and notification delivery
+### FR-04 Visual stimulus renderer
 
-- Use OS notifications as an entry point back into a guided journey, not as the entire feature.
-- Support permission denial, unavailable services, disabled reminders, quiet hours, and deferral.
-- Do not steal focus or automatically start an intrusive routine.
-- Avoid duplicate prompts after sleep/resume, restart, or schedule recalculation.
-- Explain the suggested action in the notification using concise, non-alarmist language.
+- Provide a bounded set of composable stimulus primitives (for example: static target, moving target, path/trajectory, contrast/shape set, search field, instruction-only/off-screen target).
+- Keep stimulus configuration separate from rendering code.
+- Validate parameter bounds before rendering.
+- Provide deterministic playback under an injected clock/frame scheduler.
+- Avoid flashing/strobing and enforce motion/contrast limits from the approved content policy.
+- Support display scale, DPI, window resize, and multi-display changes.
 
-**Acceptance:** Verify notification granted/denied, disabled reminders, schedule changes, sleep/resume, duplicate prevention, deferral, and return-to-routine behavior on Windows and macOS.
+**Acceptance:** Golden/widget tests verify representative stimuli and parameter boundaries; performance tests verify stable frame delivery on supported hardware classes.
 
-### FR-05 Routine catalog and content governance
+### FR-05 Training runtime and session state
 
-- Provide a small, curated set of useful routines rather than an unstructured collection of timers.
-- Each routine must have a clear purpose, step sequence, duration policy, contraindication/skip guidance where relevant, and source/review metadata.
-- Separate content from execution logic so routines can be revised without changing the state machine.
-- Do not publish unsupported clinical claims or fixed exercise prescriptions.
-- Make content versioning and review status visible to maintainers.
+- Model protocol execution independently of Flutter widgets.
+- Support ready, running, paused, step_transition, completed, stopped, and interrupted states.
+- Persist protocol ID/version, step index, state, and event history sufficient for safe recovery.
+- Never auto-resume an immersive session without user confirmation.
+- Apply protocol migration rules when content changes between sessions.
+- Record completion only when protocol completion conditions are satisfied.
 
-**Acceptance:** Every shipped routine passes content review, accessibility review, and automated schema validation. No routine can be marked production-ready without provenance and review metadata.
+**Acceptance:** Deterministic state-machine tests cover all transitions, duplicate actions, app lifecycle interruption, stale protocol versions, and exactly-once completion.
 
-### FR-06 Habit progress and local event history
+### FR-06 Recommendations and proactive guidance
 
-- Record recommendation offered, accepted, deferred, skipped, interrupted, and completed events as distinct event types.
-- Show completed routines and consistency patterns, not inferred eye-health scores.
-- Distinguish app-generated reminders from actions the user actually completed.
-- Provide local export and explicit deletion where supported.
-- Apply the documented retention policy and explain what is stored.
+- Recommend eligible sessions based on explicit profile preferences, schedule, recent ClearView sessions, and permitted OS context.
+- Explain the recommendation reason and select no recommendation when appropriate.
+- Respect quiet hours, cooldowns, deferral, and user opt-out.
+- Never automatically start a training session.
+- Do not infer fatigue, gaze, visual acuity, or clinical need from generic computer activity.
 
-**Acceptance:** Aggregates reconcile with source events; deferred or dismissed reminders never count as completed routines; deletion and retention tests cover boundary conditions.
+**Acceptance:** Unit tests cover eligibility, prioritization, cooldown, quiet hours, unavailable signals, and deterministic reasons.
 
-### FR-07 Context awareness and OS state
+### FR-07 Progress and feedback
 
-- Use only the minimum OS signals needed to decide whether to offer or defer a prompt.
-- Distinguish OS idle/activity signals from ClearView's internal timer state.
-- Detect fullscreen or presentation contexts only where a reliable platform capability exists.
-- When detection is unavailable or permission is denied, use an explicit conservative fallback and explain limitations.
-- Do not collect screenshots, window titles, keyboard content, or application content.
+- Record started, paused, resumed, step-completed, skipped, stopped, interrupted, and completed events separately.
+- Record protocol ID and version so historical sessions remain interpretable.
+- Offer optional subjective comfort feedback, clearly labeled as self-report.
+- Show participation and adherence only; no fabricated eye-health score or clinical outcome.
+- Allow local export and deletion under a documented retention policy.
 
-**Acceptance:** Tests cover active/idle transitions, fullscreen transitions, API failure, permission denial, sleep/resume, and fallback behavior on both platforms. UI must not claim to measure total screen time.
+**Acceptance:** Aggregates reconcile with source events; skipped/interrupted sessions never count as completed; no clinical metric is generated from adherence.
 
-### FR-08 Settings and personalization
+### FR-08 Accessibility and safety controls
 
-- Provide sensible defaults so users can benefit before configuring settings.
-- Allow adjustment of prompt frequency, quiet hours, preferred routine types, accessibility, and notification behavior.
-- Personalization must be based on explicit preferences and observed interaction events only.
-- Provide reset-to-default and clear explanation of the effect of each preference.
-- Do not expose internal scheduling knobs as the main product workflow.
+- Support reduced motion, keyboard navigation, screen-reader labels, scalable text, and contrast options.
+- Provide always-visible stop/pause controls during active sessions.
+- Allow users to stop immediately when uncomfortable.
+- Ensure protocols declare age suitability, supervision, contraindications, and stop conditions.
+- Provide a plain-language safety note before first use and for relevant protocols.
 
-**Acceptance:** Defaults, validation, persistence, reset, and preference effects are covered by tests.
+**Acceptance:** Accessibility checks and tests cover control reachability, reduced-motion behavior, text scaling, safety-note visibility, and stop handling.
 
-### FR-09 System tray and application lifecycle
+### FR-09 Platform, display, and lifecycle
 
-- Support tray integration and close/reopen/quit behavior on supported platforms.
-- Keep current guidance state consistent across window hide/show and app lifecycle transitions.
-- Avoid orphaned processes, duplicate tray instances, and leaked native resources.
+- Support Windows and macOS as first-class targets.
+- Keep OS notifications, tray, window lifecycle, display topology, and optional immersive overlays behind platform interfaces.
+- Fullscreen and secondary-display rendering require explicit opt-in.
+- Handle monitor disconnect, DPI/resolution changes, sleep/resume, app restart, and shutdown safely.
+- Never steal focus unexpectedly.
 
-**Acceptance:** Verify tray actions, close/reopen/quit lifecycle, and safe recovery of an in-progress routine independently on Windows and macOS.
+**Acceptance:** Platform tests cover one/multiple displays, topology changes, cancellation, shutdown, and cleanup on both OSes.
 
-### FR-10 Multi-display and immersive guidance
+### FR-10 Content governance and professional protocol management
 
-- Support optional visual guidance on connected displays where appropriate.
-- Avoid blocking the user's work or unexpectedly stealing focus.
-- Track display topology changes, docking/undocking, resolution changes, and display removal during a routine.
-- Provide a reliable skip/exit path and clean up overlays on completion, cancellation, app shutdown, or display disconnect.
-- Ensure visual environments reinforce the real-world instruction rather than substitute for it.
+- Validate protocol schema and governance metadata at load/build boundaries.
+- Version content independently from runtime code.
+- Separate draft, in-review, approved, retired, and blocked statuses.
+- Require qualified clinical approval for T3.
+- Retire or block unsafe/outdated protocols without deleting historical session records.
 
-**Acceptance:** Test one display, multiple displays, topology changes, cancellation, app shutdown, and overlay cleanup on Windows and macOS.
+**Acceptance:** Build/catalog validation prevents unapproved T3 protocols from becoming available; audit tests verify protocol version and review metadata.
 
-### FR-11 Packaging, signing, and upgrades
+### FR-11 Privacy and local data
+
+- Store only profile preferences, protocol definitions/assignments, session events, and user feedback required by approved scope.
+- No camera sensing, screenshots, recordings, window titles, keyboard content, or application content in current scope.
+- Keep data local by default.
+- Any cloud sync, clinician portal, analytics, or account system requires separate requirements, threat model, consent, and privacy review.
+
+**Acceptance:** Data inventory and tests demonstrate no collection beyond declared fields; deletion and migration behavior are verified.
+
+### FR-12 Packaging, signing, and upgrades
 
 - Produce reproducible Windows and macOS release artifacts.
-- Define signing/notarization requirements and secret handling before release signing.
-- Preserve user preferences and local routine history during upgrades.
-- Define uninstall, data retention, and recovery behavior.
+- Define signing/notarization and secret handling before production release.
+- Preserve profiles, protocol assignments, and session history during upgrades.
+- Define uninstall, retention, and recovery behavior.
 
 **Acceptance:** Clean-machine installation, launch, upgrade, data preservation, uninstall, and signature verification are documented and tested on both platforms.
 
 ## 6. Privacy, safety, and trust
 
-1. Local-first: preferences, routine definitions, and interaction history remain local in the current scope.
-2. Data minimization: store only what is needed to operate guidance and show transparent habit progress.
-3. No screen-content collection: screenshots, recordings, window titles, keyboard input, and application content are out of scope.
-4. No biometric inference: no camera-based blink, gaze, or fatigue detection in the current product scope.
-5. Transparent signals: distinguish user preferences, app events, OS signals, and estimates.
-6. User control: every prompt can be deferred or dismissed; every routine can be paused or stopped.
-7. No shame mechanics: no punitive streak loss, guilt messages, or escalating nagging.
-8. Health boundaries: no diagnosis, treatment, or unsupported efficacy claims. Concerning symptoms should be directed to an appropriate qualified professional, not assessed by the app.
-9. No telemetry or remote sync without a separate approved requirement, privacy review, and user-facing disclosure.
+1. Local-first and data-minimizing by default.
+2. No biometric sensing or screen-content capture in current scope.
+3. User consent is required before every active session and immersive presentation.
+4. No diagnosis, treatment, vision-restoration, or unsupported efficacy claims.
+5. T1/T2/T3 remain visibly distinct in content, eligibility, and governance.
+6. Protocols must be safe, age-appropriate, accessible, and reviewable.
+7. Stop immediately when discomfort occurs; do not encourage continuing through symptoms.
+8. Concerning symptoms are referred to a qualified professional; the app does not triage or diagnose.
+9. No punitive streaks, shame, or coercive notifications.
+10. All displayed progress is traceable to recorded events or explicitly labeled self-report.
 
 ## 7. Architecture direction
 
-The implementation should separate:
-
-- **Guidance domain:** routine definitions, step model, execution state machine, recommendation model, and completion events.
-- **Guidance orchestration:** policy evaluation, eligibility, prioritization, cooldowns, quiet hours, and decision explanations.
-- **Content catalog:** versioned, reviewed routine content independent of widgets and platform code.
-- **Application experience:** Guided Journey home, routine player, routine library, and progress.
-- **Platform capabilities:** notifications, OS state signals, tray/window lifecycle, and display topology behind `DesktopPlatform` or narrow platform services.
-- **Persistence:** preferences, routine execution state, and local interaction history behind repositories.
-
-Flutter owns presentation and shared domain behavior. Platform-specific APIs must not leak into routine policy or widgets. A timer is a reusable step capability; it is not the architecture's central domain object.
+See `docs/visual-training-platform.md` for the detailed technical plan. At minimum, separate:
+- Training domain and protocol model.
+- Protocol catalog, eligibility, and governance.
+- Visual Training Runtime and deterministic session state machine.
+- Visual Stimulus Renderer and stimulus primitives.
+- Training Player presentation.
+- Recommendation/orchestration engine.
+- Persistence and event history.
+- Platform capabilities behind `DesktopPlatform`.
 
 ## 8. Delivery roadmap and release gates
 
-Each phase is independently planned, implemented, tested, and reviewed in its own pull request. Each user story must be no more than three working days.
+Each phase is independently planned, implemented, tested, and reviewed in its own PR. Each user story must be no more than three working days.
 
 | Priority | Scope | Exit criteria | Status |
 |---|---|---|---|
 | P0 | Restore Windows/macOS CI baseline | Both matrix jobs pass dependency resolution, analysis, tests, native release builds, and artifact uploads. | **Blocked / not accepted** |
-| P1 | Guided Journey and routine player | First-launch-to-completion journey works; curated routines, explicit state machine, user controls, and deterministic tests exist. | Not accepted; existing timer/notification primitives are not equivalent to this experience. |
-| P2 | Guidance orchestration and context | Recommendations use preferences and available OS context with explainable decisions, cooldowns, quiet hours, and safe fallbacks. | Partial platform state monitor exists; reliable OS idle/fullscreen signals remain unavailable. |
-| P3 | Habit progress and personalization | Event taxonomy, local progress, preference-driven adaptation, and transparent history. | Existing local usage-event storage is a foundation; event semantics need extension for recommendations and routine outcomes. |
-| P4 | Multi-display guided environments | Optional display-aware visual guidance, topology handling, and cleanup verified on both platforms. | Display topology and overlay implementation exists in the repository; product-level integration and cross-platform acceptance remain to be verified. |
-| P5 | Packaging, signing, and upgrades | Reproducible signed artifacts, clean install/upgrade, data preservation, and uninstall behavior. | Not started. |
+| P1 | Existing guided-habit baseline | Journey, routine player, catalog, and guidance engine are verified against existing requirements. | Implemented in main in part; not equivalent to visual-training platform acceptance. |
+| P2 | Visual Training domain and protocol schema | Versioned protocol model, tier/eligibility metadata, governance validation, and deterministic runtime contracts. | Not started / needs gap analysis |
+| P3 | Visual stimulus renderer and first T1/T2 vertical slices | At least one safe, end-to-end screen-guided visual activity per approved content class; accessible and tested. | Not started |
+| P4 | Training library, player integration, and progress | User can discover, start, complete, pause, stop, and review visual training sessions with accurate event records. | Not started |
+| P5 | Personalization, proactive scheduling, and multi-display | Explainable recommendations and opt-in multi-display experience integrated with training eligibility. | Partial existing foundations; not accepted for new scope |
+| P6 | T3 professional rehabilitation governance | Clinical owner, approved protocol lifecycle, assignment/eligibility, safety controls, privacy review, and validation evidence. | Blocked pending clinical governance; do not implement clinical content yet |
+| P7 | Packaging, signing, and upgrades | Reproducible signed artifacts, clean install/upgrade, data preservation, and uninstall behavior. | Not started |
 
 ### P0 current blocker
 
-The CI workflow is configured for `macos-latest` and `windows-latest`, using Flutter 3.50.3. PR #8 updated the Windows unzip setup and Flutter test view API usage, and was merged into main.
+The CI workflow uses Windows and macOS runners with Flutter 3.50.3. A prior Actions run reported that jobs were not started because recent account payments had failed or the spending limit needed to be increased. This is a GitHub Actions billing/spending-limit blocker, not evidence of an application-code failure.
 
-The main push run `49065551947` (run number 103, head `dea9df28b997c66fdbe0c13a486f40ff9831c12a`) failed on both jobs before any steps ran. The recorded jobs had `runner_id=0`, empty runner names, and empty step arrays; downloadable job logs were unavailable.
-
-Run `49069096210` established the concrete cause: both jobs were never started, with the annotation "The job was not started because recent account payments have failed or your spending limit needs to be increased." The blocker is GitHub Actions billing/spending-limit configuration in the repository owner's account, not the workflow, runner image, or application code. Resolve the billing issue, then rerun CI.
-
-A later local pinned-SDK validation fixed the reported analyzer and widget-test issues; the requirements status records local analyze/test success, but cross-platform CI and native release verification remain required before P0 can be accepted.
-
-Do not change application code to address the billing failure. P0 is complete only when both Windows and macOS jobs pass all configured steps, including native release builds and artifact uploads.
+Resolve the repository owner's GitHub Actions billing/spending-limit issue, then rerun CI. Do not change application code to address a billing failure. P0 is complete only when both Windows and macOS jobs pass all configured steps, including native release builds and artifact uploads.
 
 ## 9. User-story sizing and delivery rules
 
-- Split work into user stories of no more than **three working days**.
-- Each story must state user value, scope, platform impact, acceptance criteria, test plan, and dependencies.
-- Prefer vertical slices that deliver a usable part of the guided journey.
-- Each phase gets its own pull request; avoid bundling unrelated phases.
-- Update this document's status only after acceptance evidence exists.
-- A CI infrastructure failure is neither a code pass nor a code failure; record it as a blocker and preserve the distinction.
+- Each user story is no more than **three working days**.
+- Every story states user value, scope, Windows/macOS impact, acceptance criteria, test plan, and dependencies.
+- Prefer vertical slices that produce a usable training capability.
+- Keep clinical governance work separate from general wellness/visual-skill work.
+- Every phase gets its own PR; avoid bundling unrelated phases.
+- Update status only after acceptance evidence exists.
 
 ## 10. Definition of Done
 
-- The user can understand what ClearView recommends and why.
-- The main journey guides the user through a complete routine; it is not merely a timer or settings page.
-- Users can pause, skip, defer, and stop without penalty.
-- Routine content has provenance and required review.
-- Tests cover recommendation decisions, state transitions, interruption, and event accuracy.
+- The user can identify the training objective and follow the visual guidance.
+- The visual stimulus and protocol are separate, reusable, validated components.
+- Users can pause, stop, and exit safely; skip is available only where the protocol allows it.
+- Accessibility and safety constraints are verified.
+- Protocol provenance and review metadata are present.
+- T3 content cannot be exposed without required clinical governance.
+- Session records accurately distinguish completion, skip, stop, and interruption.
 - `flutter analyze` and `flutter test` pass on the pinned SDK.
 - Windows and macOS native builds pass for desktop-impacting work.
-- Manual platform checks are recorded for OS integration that cannot be fully automated.
-- Privacy, safety, and accessibility implications have been reviewed.
-- README and this requirements document reflect shipped behavior.
+- Privacy, safety, and accessibility reviews are complete.
+- README, UX guide, and requirements reflect shipped behavior.
+
+
+## 11. Visual product design baseline
+
+The detailed six-surface visual and interaction specification is maintained in `docs/visual-design-spec.md`. It decomposes the ClearView concept composition into:
+1. Brand/capability header.
+2. Main Visual Training Player.
+3. Training Library.
+4. Training Records and Progress.
+5. Settings Center.
+6. Session Completion.
+
+The Training Player and stimulus canvas have priority over secondary surfaces. The reference image is an art-direction concept, not proof of implementation. The everyday application shell follows the accessible neutral design system in `docs/ux-guide.md`; cinematic dark/blue-violet effects are reserved for brand material and the training canvas. UX stories UX-01–UX-08 are each capped at three working days and must be accepted with visual, interaction, accessibility, and Windows/macOS evidence.

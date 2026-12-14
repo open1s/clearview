@@ -2,76 +2,80 @@
 
 ## Product direction
 
-ClearView is a proactive, guided eye-care-habit assistant for Windows and macOS desktops. Its primary job is to guide a person through useful, safe screen-use and eye-rest habits at the right moments—not to present a timer, statistics dashboard, or settings manager as the product.
+ClearView is a cross-platform (Windows/macOS) visual-training and eye-care guidance platform. Its defining experience is **screen-led visual guidance**: the application renders clear visual stimuli and instructions that users follow to complete structured training sessions. It is not primarily a timer, reminder utility, or statistics dashboard.
 
-Read `docs/requirements.md` before product or UX work. The guided experience and its orchestration are the product; timers, notifications, statistics, settings, tray support, and platform signals are supporting capabilities.
+The product serves multiple audiences through explicitly separated training tiers: general visual comfort habits, general visual-skill practice, and professionally governed rehabilitation protocols. These tiers must not be conflated. Read `docs/requirements.md` and `docs/visual-training-platform.md` before product, UX, content, or architecture work.
 
 ## Read before changing code
 
-1. Read `README.md` for the current implementation and development commands.
-2. Read `docs/requirements.md` for product scope, guided experience, constraints, priorities, and acceptance criteria.
-3. Inspect the existing implementation and tests before proposing a new abstraction or dependency.
-4. Treat the repository as the source of truth. Do not assume a roadmap item is implemented merely because it is documented.
+1. Read `README.md` for current implementation and development commands.
+2. Read `docs/requirements.md` for product scope, release gates, and acceptance criteria.
+3. Read `docs/visual-training-platform.md` for training taxonomy, runtime architecture, protocol contracts, safety gates, and roadmap.
+4. Read `docs/ux-guide.md` for shared accessibility and interaction foundations.
+5. Read `docs/visual-design-spec.md` for the six-surface visual design, layout, interaction, and visual QA requirements.
+6. Inspect the existing implementation and tests. Treat repository code and tests as evidence; do not assume documented plans are implemented.
 
 ## Experience and interaction principles
 
-- Lead with a clear "what should I do now?" guided experience, not a timer or analytics dashboard.
-- The app should proactively decide when a gentle prompt is appropriate and then guide the user through a complete, understandable routine.
-- A guidance flow must explain the purpose of each step, show progress in context, and transition naturally between steps. A countdown may support a step but must never be the whole interaction.
-- Keep the user in control: allow skip, pause, defer, stop, and reminder preferences. Never trap the user, force focus, or punish missed sessions.
-- Adapt guidance only from signals the product actually has and is permitted to use. Clearly distinguish observed facts, user preferences, and estimates.
-- Do not fabricate health status, eye fatigue, blink rate, gaze, or screen-time measurements.
-- Keep Statistics and Settings secondary to the main guided journey. Do not make users configure every detail before receiving value.
-- Use plain, calm, non-alarmist language. Do not shame users for ignoring reminders or missing routines.
-- Guidance content must be safe, age-appropriate, and reviewed before being presented as health advice.
+- The training canvas and step-by-step visual guidance are the core product experience.
+- A session must have a defined training objective, target/stimulus, instructions, progression, exit path, and completion feedback.
+- Distinguish visual stimuli rendered by ClearView from real-world targets the user must observe away from the display.
+- A timer is optional protocol metadata, not the training model or primary interaction.
+- Keep the user in control: pause, skip where safe, stop, and exit must remain available. Never force focus or automatically launch an immersive session.
+- Support keyboard navigation, screen readers, reduced motion, adjustable stimulus presentation, and conservative defaults.
+- Adapt only from explicit preferences and observed application events. Do not infer gaze, eye movement, visual acuity, fatigue, or physiological state without a separately approved, validated, consent-based capability.
+- Never fabricate a clinical score, diagnosis, treatment response, or measured visual function.
+- Keep calm, plain, non-alarmist language. No shame, punitive streaks, or coercive reminders.
+
+## Training safety and clinical boundaries
+
+- General comfort routines, visual-skill activities, and clinical rehabilitation are separate content classes with separate eligibility and release gates.
+- Do not claim that screen animations restore eyesight, reverse myopia, cure refractive error, or treat disease.
+- Do not present general-purpose exercises as clinically prescribed therapy or claim efficacy without appropriate evidence and professional review.
+- Rehabilitation protocols require an identified qualified clinical owner, documented intended population, contraindications, individualized prescription parameters, review/version metadata, and a safe stop/escalation policy before implementation or release.
+- Stop or skip an activity when the user reports discomfort. Do not encourage painful movement, pressing/rubbing eyes, staring contests, forced rapid blinking, or continuing through symptoms.
+- For persistent pain, sudden vision changes, double vision, or other concerning symptoms, do not diagnose; direct the user to an appropriate qualified health professional.
+- Screen animation cannot replace real-world distance viewing or any other instruction that explicitly requires an off-screen target.
+- Age, accessibility, and supervision requirements must be explicit in each protocol. Do not assume one protocol is suitable for every user.
+
+## Privacy and platform constraints
+
+- No camera-based gaze, blink, or fatigue inference in the current scope.
+- Do not collect screenshots, screen recordings, window titles, keyboard input, or application content.
+- Prefer local processing and storage. Any cloud sync, remote clinician portal, telemetry, or sensitive profile requires a separate product requirement, privacy/security review, and user-facing disclosure.
+- Platform-specific APIs stay behind narrow services and `DesktopPlatform`; visual training domain logic must remain platform-independent.
+- Fullscreen or multi-display presentation is opt-in, interruptible, and must provide a reliable exit path.
 
 ## Toolchain and validation
 
 - Use the Flutter SDK pinned in `.fvmrc` (currently Flutter 3.50.3) through FVM where available.
 - Resolve dependencies with `fvm flutter pub get`.
 - Run `fvm flutter analyze` and `fvm flutter test` for every code change.
-- For desktop-affecting changes, validate native release builds on both Windows and macOS. The CI matrix is the cross-platform verification mechanism.
+- For desktop-affecting changes, validate native release builds on both Windows and macOS. CI is the cross-platform verification mechanism.
 - Do not report a build, test, or platform behavior as verified unless the corresponding command or CI job actually succeeded.
-- Native runner projects may be generated with `fvm flutter create --platforms=windows,macos .` as described in the README. Do not commit generated platform scaffolding unless the task explicitly requires it and its impact is understood.
+- Do not commit generated platform scaffolding unless explicitly required and its impact is understood.
 
 ## Engineering principles
 
-- Prefer small, focused changes that fit the existing architecture. Avoid speculative abstractions, unnecessary dependencies, and broad refactors.
-- Keep presentation, guidance policy/orchestration, domain behavior, persistence, and operating-system integration separated.
-- Keep `DesktopPlatform` as the boundary for OS-specific capabilities. Put new Windows/macOS integrations behind narrow platform services rather than scattering platform checks through widgets.
-- Preserve lifecycle safety: timers, subscriptions, windows, tray resources, and native callbacks must be stopped or released appropriately.
-- Make time-dependent behavior deterministic and testable. Inject clocks/schedulers where needed instead of relying on long real-time waits in tests.
-- Validate persisted settings and stored data at boundaries; handle missing, malformed, or older data safely.
+- Prefer small, focused changes. Avoid speculative abstractions and unnecessary dependencies.
+- Separate presentation, training domain, protocol/content, runtime orchestration, persistence, and OS integration.
+- Model protocols as versioned data/configuration interpreted by a deterministic runtime; do not hard-code each exercise as a separate page.
+- Keep rendering deterministic and testable. Inject clocks, schedulers, and stimulus drivers where needed.
+- Validate protocol schema, safety metadata, and persisted data at boundaries.
 - Preserve existing user data during migrations. Destructive resets require explicit user intent.
-- Do not introduce a new dependency when the current Flutter/Dart or repository facilities are sufficient.
 
 ## Code and comments
 
-- Write code that explains itself through clear names, small functions, and straightforward control flow.
-- Do not add comments that merely restate what the next line or function already says.
-- Avoid excessive inline comments, generated explanations, and redundant doc comments. Add comments only for non-obvious rationale, invariants, platform workarounds, or externally meaningful contracts.
-- Do not add TODO comments as a substitute for tracking unfinished work. Record meaningful follow-up work in an issue or the requirements document.
-- Keep formatting consistent with Dart formatter and the repository's lint configuration.
-
-## Health, product, and privacy constraints
-
-- ClearView supports general healthy screen-use habits; it is not a medical device and must not diagnose, prevent, or treat eye disease or other medical conditions.
-- Do not present fixed schedules, blink frequencies, exercises, or durations as medically prescribed or clinically proven without an appropriate evidence review.
-- Guidance may include low-risk habits such as looking away at a distant object, taking a comfortable break, blinking naturally, and adjusting posture or display comfort. Do not encourage pressing or rubbing the eyes, staring contests, painful movements, or continuing an activity that causes discomfort.
-- If a user reports persistent pain, sudden vision changes, or other concerning symptoms, the product must not attempt diagnosis; it should advise stopping the exercise and seeking appropriate help from a qualified adult/health professional.
-- Do not equate ClearView's own timers or completed sessions with whole-system screen time, active-screen time, or operating-system idle time.
-- Do not infer eye strain, fatigue, gaze direction, or blink rate from unrelated activity signals.
-- Do not collect or upload screenshots, screen recordings, window titles, keyboard input, or application content.
-- Prefer local processing and local storage. Any future network transfer or telemetry requires an explicit product requirement, privacy review, and user-facing disclosure.
-- Reminders must be deferrable and must not forcibly steal focus from full-screen work.
-- A screen animation is not a substitute for looking away from the display and focusing on a real distant object.
+- Prefer self-explanatory names and straightforward control flow.
+- Do not add comments that restate the code. Comment only non-obvious rationale, invariants, platform workarounds, and external contracts.
+- Do not add TODO comments as a substitute for tracking work. Record follow-up work in issues or requirements.
+- Keep formatting consistent with Dart formatter and repository lint configuration.
 
 ## Workflow and scope control
 
-- Follow the roadmap and release gates in `docs/requirements.md`. Do not start a later phase while its prerequisite gate is unmet.
-- Keep each independently reviewable user story to no more than three working days. Split larger work by platform, capability, or vertical slice.
-- Each phase must have its own implementation, tests, and pull request. Include Windows and macOS impact in the plan.
-- Do not mix unrelated feature work, cleanup, and formatting into one change.
-- Update the README and requirements status when user-visible behavior or delivery status changes.
-- Do not mark a requirement complete based only on code presence; require its stated acceptance evidence.
-- Keep CI green on both Windows and macOS before treating the baseline as restored. A billing or runner-provisioning failure is an infrastructure blocker, not evidence that application code passed or failed.
+- Follow the release gates in `docs/requirements.md`; do not silently mark planned capabilities complete.
+- Each independently reviewable user story must be no more than three working days.
+- Every story states user value, scope, Windows/macOS impact, acceptance criteria, test plan, and dependencies.
+- Use vertical slices that produce a usable and safe part of the guided training experience.
+- Keep PRs focused. Update requirements and UX documentation when user-visible behavior or delivery status changes.
+- Keep Windows/macOS CI green before declaring the baseline restored. Billing or runner-provisioning failures are infrastructure blockers, not application-code results.
